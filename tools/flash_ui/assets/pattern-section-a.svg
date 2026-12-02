@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 292" width="280" height="292" role="img" aria-label="Pattern section A. Press A (ACCENT); only A is lit.">
+  <title>Pattern section A. Press A (ACCENT); only A is lit.</title>
+  <defs>
+    <linearGradient id="panel" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#e1dfd7"/><stop offset="1" stop-color="#c8c5be"/></linearGradient>
+    <linearGradient id="key-edge" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#ece9df"/><stop offset=".16" stop-color="#d6d3c9"/><stop offset=".78" stop-color="#a4a199"/><stop offset="1" stop-color="#65635e"/></linearGradient>
+    <linearGradient id="key-face" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#e8e5dc"/><stop offset="1" stop-color="#b7b4ac"/></linearGradient>
+  </defs>
+  <rect x="1" y="1" width="278" height="290" rx="2" fill="url(#panel)" stroke="#8a867f"/>
+  <path d="M5 5H275V246H19Q5 246 5 232Z" fill="#252421" stroke="#252421" stroke-width="1.5"/>
+  <path d="M5 65H275V178H5Z" fill="url(#panel)"/>
+  <path d="M140 5V207" stroke="#252421" stroke-width="1.7"/>
+  <path d="M140 5V65M140 178V207M8 207H274" stroke="#d5d2c9" stroke-width="1.5"/>
+  <g font-family="system-ui, Arial, sans-serif" text-anchor="middle" font-weight="500" font-size="21" fill="#f0eee8">
+    <text x="72" y="43">ACCENT</text><text x="208" y="43">SLIDE</text>
+  </g>
+  <g id="key-a" transform="translate(72 72)">
+      <rect x="-27" y="0" width="54" height="94" rx="4" fill="#262525"/>
+      <rect x="-25" y="2" width="48" height="88" rx="3" fill="url(#key-edge)" stroke="#77746e" stroke-width=".7"/>
+      <rect x="-22" y="4" width="40" height="80" rx="3" fill="url(#key-face)"/>
+      <path d="M-19 6H15 M-20 8V80" stroke="#f8f4eb" stroke-width=".9" fill="none"/>
+      <path d="M20 7V83Q20 87 16 87H-19" stroke="#292827" stroke-width="1.4" opacity=".55" fill="none"/>
+      <circle id="led-a" cx="-3" cy="22" r="8.5" fill="#FF3035" stroke="#e71b24" stroke-width=".6"/>
+    </g>
+  <g id="key-b" transform="translate(208 72)">
+      <rect x="-27" y="0" width="54" height="94" rx="4" fill="#262525"/>
+      <rect x="-25" y="2" width="48" height="88" rx="3" fill="url(#key-edge)" stroke="#77746e" stroke-width=".7"/>
+      <rect x="-22" y="4" width="40" height="80" rx="3" fill="url(#key-face)"/>
+      <path d="M-19 6H15 M-20 8V80" stroke="#f8f4eb" stroke-width=".9" fill="none"/>
+      <path d="M20 7V83Q20 87 16 87H-19" stroke="#292827" stroke-width="1.4" opacity=".55" fill="none"/>
+      <circle id="led-b" cx="-3" cy="22" r="8.5" fill="#30302e" stroke="#292827" stroke-width=".6"/>
+    </g>
+  <g font-family="system-ui, Arial, sans-serif" text-anchor="middle" font-weight="600" fill="#c58a32">
+    <text x="72" y="200" font-size="22">A</text><text x="208" y="200" font-size="22">B</text>
+    <text x="140" y="232" font-size="20">PATT. SECTION</text>
+  </g>
+  <g font-family="system-ui, Arial, sans-serif" text-anchor="middle" font-weight="500" font-size="22" fill="#f0eee8">
+    <rect x="44" y="257" width="56" height="29" fill="#252421"/><text x="72" y="279">100</text>
+    <rect x="180" y="257" width="56" height="29" fill="#252421"/><text x="208" y="279">200</text>
+  </g>
+</svg>

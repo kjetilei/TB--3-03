@@ -1,0 +1,73 @@
+/* TB-(3)03 — semantic theme tokens. Set data-theme on <html>. */
+:root, :root[data-theme="light"] {
+  color-scheme: light;
+  --page: #F0EEE8;
+  --surface: #F9F8F4;
+  --surface-recessed: #E5E2DA;
+  --text: #252421;
+  --muted: #6B6761;
+  --border: #A5A198;
+  --control-border: #817D75;
+  --grid: #D4D0C8;
+  --trace-muted: #8B877D;
+  --brand: #B92C30;
+  --primary: #252421;
+  --on-primary: #F0EEE8;
+  --focus: #286087;
+  --success: #336647;
+  --success-bg: #E6EFE5;
+  --warning: #875013;
+  --warning-bg: #FFF0D7;
+  --danger: #A5262B;
+  --danger-bg: #FBE4E2;
+  --banner: url('assets/banner-square-light.svg');
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #252421;
+  --surface: #302F2B;
+  --surface-recessed: #1D1C1A;
+  --text: #F0EEE8;
+  --muted: #BCB7AD;
+  --border: #817D75;
+  --control-border: #99938B;
+  --grid: #504B45;
+  --trace-muted: #99938B;
+  --brand: #FF5351;
+  --primary: #F0EEE8;
+  --on-primary: #252421;
+  --focus: #91C7ED;
+  --success: #A6D4AE;
+  --success-bg: #283D30;
+  --warning: #F4C17C;
+  --warning-bg: #473522;
+  --danger: #FF9C98;
+  --danger-bg: #47292A;
+  --banner: url('assets/banner-square-dark.svg');
+}
+:root {
+  --hardware-silver: #D5D2C9;
+  --display-glass: #211417;
+  --led-red: #FF3035;
+  --radius: 4px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px;
+  --space-4: 16px; --space-6: 24px; --space-8: 32px;
+  --font-ui: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+/* Optional namespaced starter styles; don't replace existing functional controls. */
+.tb03-ui { background: var(--page); color: var(--text); font: 400 15px/1.5 var(--font-ui); }
+.tb03-shell { max-width: 1000px; margin-inline: auto; padding: clamp(12px,3vw,32px); }
+.tb03-banner { display:block; width:100%; aspect-ratio:1000 / 238; background:var(--banner) center / contain no-repeat; }
+.tb03-panel { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:var(--space-4); }
+.tb03-muted { color:var(--muted); }
+.tb03-code { font-family:var(--font-mono); background:var(--surface-recessed); overflow-wrap:anywhere; }
+.tb03-button { font:600 14px/1.3 var(--font-ui); min-height:44px; padding:10px 16px; border:1px solid var(--control-border); border-radius:var(--radius); background:var(--surface); color:var(--text); cursor:pointer; }
+.tb03-button--primary { background:var(--primary); color:var(--on-primary); border-color:var(--primary); }
+.tb03-button:disabled { opacity:.55; cursor:not-allowed; }
+.tb03-ui :focus-visible { outline:3px solid var(--focus); outline-offset:3px; }
+.tb03-status { display:inline-flex; align-items:center; gap:6px; font-weight:600; padding:3px 8px; border-radius:var(--radius); }
+.tb03-status--success { color:var(--success); background:var(--success-bg); }
+.tb03-status--warning { color:var(--warning); background:var(--warning-bg); }
+.tb03-status--danger { color:var(--danger); background:var(--danger-bg); }
+.tb03-instruction-image { max-width:100%; height:auto; display:block; }

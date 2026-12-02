@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 216" width="220" height="216" role="img" aria-label="WRITE/NEXT, pressed"><title>WRITE/NEXT, pressed</title><defs>
+    <linearGradient id="b-panel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e1dfd7"/><stop offset="1" stop-color="#c8c5be"/></linearGradient>
+    <linearGradient id="b-metal" x2="0" y2="1"><stop stop-color="#ece9df"/><stop offset=".10" stop-color="#d6d3c9"/><stop offset=".9" stop-color="#b7b4ac"/><stop offset="1" stop-color="#73736e"/></linearGradient>
+    <linearGradient id="b-top" x2="0" y2="1"><stop stop-color="#dedbd2"/><stop offset="1" stop-color="#bbb8b0"/></linearGradient>
+    <linearGradient id="b-led" x2="0" y2="1"><stop stop-color="#303336"/><stop offset="1" stop-color="#191b1c"/></linearGradient></defs>
+    <rect x="1" y="1" width="218" height="214" rx="1" fill="url(#b-panel)"/>
+    <rect x="5" y="5" width="210" height="206" fill="none" stroke="#252421" stroke-width="1.8"/>
+    <g transform="translate(0 52)">
+    <rect x="50" y="0" width="120" height="81" rx="3" fill="#292827"/>
+    <g transform="translate(0 2)"><rect x="53" y="3" width="114" height="74" rx="2.5" fill="url(#b-metal)" stroke="#77746e" stroke-width=".8"/>
+    <path d="M55 5H165" stroke="#f8f4e9" stroke-width="1.1"/>
+    <rect x="74" y="5" width="72" height="69" rx="2" fill="url(#b-top)" stroke="#8a867f" stroke-width=".9"/>
+    <path d="M76 7H144" stroke="#f8f5ed" stroke-width="1"/>
+    <path d="M76 72H144" stroke="#77746e" opacity=".6"/>
+    <rect x="90" y="15" width="40" height="10.5" rx="1.6" fill="url(#b-led)" stroke="#202223" stroke-width=".5"/>
+    </g></g><rect x="89" y="16" width="42" height="24" fill="none" stroke="#252421" stroke-width="1.8"/><text x="110" y="34" font-family="Georgia, serif" font-size="19" font-weight="bold" font-style="italic" fill="#252421" text-anchor="middle">D.S.</text><rect x="51" y="149" width="118" height="25" fill="none" stroke="#252421" stroke-width="1.9"/><text x="110" y="168" font-family="system-ui, sans-serif" font-size="17" font-weight="700" fill="#252421" text-anchor="middle">WRITE/NEXT</text><text x="110" y="204" font-family="system-ui, sans-serif" font-size="19" font-weight="600" fill="#252421" text-anchor="middle">TAP</text></svg>

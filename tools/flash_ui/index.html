@@ -1,0 +1,1193 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TB-(3)03 firmware utility</title>
+<script>
+(function () { const p = localStorage.getItem('tb03-theme') || 'system'; document.documentElement.dataset.theme = p === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : p; })();
+</script>
+<link rel="stylesheet" href="/static/theme.css">
+<style>
+  body { margin: 0; }
+  h1, h2, h3, p { margin: 0; }
+  .app-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding-bottom: var(--space-3); }
+  @media (max-width: 680px) { .app-head { flex-direction: column; align-items: stretch; } }
+  .app-head .tb03-banner { width: clamp(260px, 44vw, 410px); flex: none; margin: 0; }
+  .app-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  @media (max-width: 680px) { .app-meta { flex-direction: row; justify-content: space-between; align-items: center; } }
+  .theme-seg button { font-size: 11px; min-height: 26px; padding: 3px 9px; }
+  .usb-conn { display: inline-flex; align-items: center; gap: 9px; text-align: left; }
+  .usb-conn svg { width: 16px; height: 16px; color: var(--muted); flex: none; }
+  .usb-conn.ok svg { color: var(--success); }
+  .usb-conn.drv svg { color: var(--warning); }
+  .usb-conn-t { font: 600 13px/1.2 var(--font-ui); color: var(--muted); }
+  .usb-conn.ok .usb-conn-t { color: var(--success); }
+  .usb-conn.drv .usb-conn-t { color: var(--warning); }
+  .usb-conn-s { font: 400 11px/1.2 var(--font-mono); color: var(--muted); opacity: .85; margin-top: 2px; }
+  /* Custom precision instrument fader bars (replaces OS desktop range sliders) */
+  input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; }
+  input[type=range]::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--text) 18%, var(--surface-recessed)); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 11px; height: 11px; border-radius: 50%; background: var(--text); border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--control-border); margin-top: -4px; transition: transform .1s, background .1s; }
+  input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.15); background: var(--danger); }
+  input[type=range]::-moz-range-track { height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--text) 18%, var(--surface-recessed)); }
+  input[type=range]::-moz-range-thumb { width: 11px; height: 11px; border-radius: 50%; background: var(--text); border: 2px solid var(--surface); }
+  /* Hardware-style LED bypass/active switch for FX cards */
+  .fxbtn { display: flex; justify-content: space-between; align-items: center; width: 100%; background: none; border: 0; padding: 0 0 2px; color: var(--text); font: 600 12px/1.2 var(--font-ui); cursor: pointer; }
+  .fxbtn-l { display: inline-flex; align-items: center; gap: 7px; }
+  .fxled { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); opacity: .4; transition: background .15s, box-shadow .15s, opacity .15s; }
+  .fxbtn[aria-pressed="true"] .fxled { background: var(--success); opacity: 1; box-shadow: 0 0 7px color-mix(in srgb, var(--success) 75%, transparent); }
+  .fxstat { font: 500 11px/1 var(--font-mono); color: var(--muted); }
+  .fxbtn[aria-pressed="true"] .fxstat { color: var(--success); }
+  /* Editorial About tab */
+  .ab-hero { border-left: 3px solid var(--danger); }
+  .ab-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: var(--space-4); }
+  @media (max-width: 600px) { .ab-stats { grid-template-columns: 1fr; } }
+  .ab-stat { padding: 10px 12px; border-radius: var(--radius); background: var(--surface-recessed); border: 1px solid var(--border); }
+  .ab-stat b { display: block; font: 700 18px/1.1 var(--font-mono); color: var(--text); }
+  .ab-stat span { font: 500 11px/1.3 var(--font-ui); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .ab-feats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: var(--space-3); }
+  .ab-feat { padding: 12px 14px; border-radius: var(--radius); background: var(--surface-recessed); border: 1px solid var(--border); }
+  .ab-feat-n { font: 700 10px/1 var(--font-mono); color: var(--danger); letter-spacing: .08em; margin-bottom: 5px; }
+  .ab-feat > b { display: block; font-size: 14px; margin-bottom: 5px; color: var(--text); }
+  .ab-feat p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .ab-feat p b { color: var(--text); font-weight: 600; }
+  .ab-tagline { display: inline-block; margin: 4px 0 0; padding: 6px 12px; border-left: 2px solid var(--danger); background: var(--surface-recessed); border-radius: 0 var(--radius) var(--radius) 0; font-size: 14.5px; font-weight: 600; color: var(--text); letter-spacing: .01em; }
+  .ab-eyebrow { font: 700 10.5px/1 var(--font-mono); color: var(--danger); letter-spacing: .09em; text-transform: uppercase; margin-bottom: 6px; }
+  .ab-quote { margin: 12px 0; padding: 10px 14px; border-left: 2px solid var(--border-strong); background: var(--surface-recessed); border-radius: 0 var(--radius) var(--radius) 0; font-size: 14px; color: var(--text); font-style: italic; line-height: 1.5; }
+  .ab-callout { margin-top: 12px; padding: 10px 12px; border-radius: var(--radius); background: color-mix(in srgb, var(--danger) 9%, var(--surface-recessed)); border: 1px solid color-mix(in srgb, var(--danger) 28%, var(--border)); font-size: 13px; color: var(--text); line-height: 1.45; }
+  .ab-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+  .ab-split { display: grid; grid-template-columns: 1.35fr 1fr; gap: var(--space-4); }
+  .ab-split-rev { display: grid; grid-template-columns: 1fr 1.35fr; gap: var(--space-4); }
+  @media (max-width: 720px) { .ab-two, .ab-split, .ab-split-rev { grid-template-columns: 1fr; } }
+  .navtabs { display: inline-flex; gap: 20px; align-items: center; }
+  .navtabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 2px; font: 600 14px/1 var(--font-ui); color: var(--muted); cursor: pointer; transition: color .12s, border-color .12s; }
+  .navtabs button:hover { color: var(--text); }
+  .navtabs button[aria-pressed="true"] { color: var(--text); border-bottom-color: var(--danger); }
+  .fw-wiz-hd { margin-bottom: var(--space-3); }
+  .fw-wiz-hd h2 { font-size: 20px; font-weight: 600; margin-bottom: 2px; }
+  .fw-wiz-hd p { font-size: 13px; color: var(--muted); }
+  .fw-prog { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: var(--space-4); }
+  .fw-pstep { display: grid; gap: 4px; }
+  .fw-pbar { height: 3px; border-radius: 2px; background: var(--border); transition: background .2s; }
+  .fw-pstep.done .fw-pbar { background: var(--success); }
+  .fw-pstep.cur .fw-pbar { background: var(--warning); }
+  .fw-pnum { font: 600 11px/1 var(--font-mono); color: var(--muted); }
+  .fw-pstep.cur .fw-pnum { color: var(--warning); }
+  .fw-pstep.done .fw-pnum { color: var(--success); }
+  .fw-step-card { padding: 20px 22px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+  .fw-step-eyebrow { display: flex; justify-content: space-between; align-items: center; font: 600 11px/1 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--warning); margin-bottom: 10px; }
+  .fw-step-eyebrow .cat { color: var(--muted); text-transform: none; letter-spacing: 0; font-family: var(--font-ui); font-size: 12px; font-weight: 500; }
+  .fw-step-card h3 { font-size: 20px; font-weight: 600; margin-bottom: 10px; }
+  .fw-step-wait { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 13px; color: var(--warning); font-weight: 500; }
+  .fw-meta-list { display: grid; gap: 8px; margin-top: var(--space-4); padding: 12px 4px 0; }
+  .fw-meta-row { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); font-size: 13px; color: var(--muted); }
+  .fw-meta-row .ok { color: var(--success); display: inline-flex; align-items: center; gap: 6px; }
+  .fw-meta-row .pend { display: inline-flex; align-items: center; gap: 6px; }
+  .fw-meta-row .val { font: 500 12px var(--font-mono); color: var(--text); text-align: right; }
+  .fw-prep-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 22px; align-items: stretch; margin-top: 16px; }
+  @media (max-width: 720px) { .fw-prep-grid { grid-template-columns: 1fr; } }
+  .fw-prep-steps { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 14px; justify-content: center; }
+  .fw-prep-steps li { display: flex; gap: 12px; align-items: flex-start; font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .fw-prep-steps li strong { display: block; font-size: 13.5px; color: var(--text); margin-bottom: 2px; font-weight: 600; }
+  .fw-prep-num { flex: none; width: 22px; height: 22px; border-radius: 50%; background: color-mix(in srgb, var(--danger) 14%, var(--surface-recessed)); border: 1px solid color-mix(in srgb, var(--danger) 42%, var(--border)); color: var(--danger); font: 700 11px/20px var(--font-mono); text-align: center; margin-top: 1px; }
+  .fw-dropzone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 28px 20px; border: 1.5px dashed color-mix(in srgb, var(--muted) 45%, var(--border)); border-radius: var(--radius-lg); background: linear-gradient(180deg, color-mix(in srgb, var(--surface-alt) 50%, var(--surface-recessed)), var(--surface-recessed)); text-align: center; cursor: pointer; transition: border-color .18s, background .18s, transform .12s; }
+  .fw-dropzone:hover, .fw-dropzone.over { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, var(--surface-recessed)); }
+  .fw-dropzone .dz-icon { width: 38px; height: 38px; border-radius: 50%; background: var(--surface); border: 1px solid var(--border-strong); display: flex; align-items: center; justify-content: center; color: var(--danger); }
+  .fw-dropzone .dz-title { font-size: 14px; font-weight: 600; color: var(--text); }
+  .fw-dropzone .dz-sub { font-size: 12px; color: var(--muted); }
+  .fw-dropzone .dz-local { font-size: 11px; color: var(--muted); opacity: .8; margin-top: 2px; }
+  .fw-prep-err { margin: 14px 0 0; padding: 10px 12px; border-radius: var(--radius); background: color-mix(in srgb, var(--danger) 12%, var(--surface-recessed)); border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--border)); color: var(--text); font-size: 13px; }
+  .fw-util-bar { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--border); }
+  .fw-util-link { background: none; border: 0; color: var(--muted); font: 500 13px var(--font-ui); cursor: pointer; padding: 4px 0; }
+  .fw-util-link:hover { color: var(--text); text-decoration: underline; }
+  .fw-util-link:disabled { opacity: .45; cursor: not-allowed; }
+  .seg { display: inline-flex; border: 1px solid var(--control-border); border-radius: var(--radius); overflow: hidden; }
+  .seg button { font: 600 13px/1 var(--font-ui); min-height: 32px; padding: 6px 12px; background: var(--surface); color: var(--text); border: 0; border-right: 1px solid var(--control-border); cursor: pointer; }
+  .seg button:last-child { border-right: 0; }
+  .seg button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
+  .statusbar { position: sticky; top: 0; z-index: 5; margin: var(--space-4) 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-left-width: 6px; border-radius: var(--radius); background: var(--surface); }
+  .statusbar .head { font-size: 17px; font-weight: 600; display: flex; gap: var(--space-2); align-items: center; }
+  .statusbar .dismiss { margin-left: auto; background: none; border: 0; color: inherit; opacity: .7; cursor: pointer; font-size: 18px; line-height: 1; padding: 2px 6px; border-radius: var(--radius); }
+  .statusbar .dismiss:hover { opacity: 1; background: rgba(128,128,128,.18); }
+  .fw-card { padding: var(--space-4); margin-bottom: var(--space-4); }
+  .fw-card .device { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin: 0; }
+  @media (max-width: 700px) { .fw-card .device { grid-template-columns: 1fr; } }
+  .fw-card .fw-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--border); }
+  .fw-done-steps { padding: 0; margin-bottom: var(--space-4); }
+  .fw-done-steps summary { display: flex; justify-content: space-between; align-items: center; padding: var(--space-3) var(--space-4); cursor: pointer; font-weight: 600; font-size: 14px; list-style: none; }
+  .fw-done-steps summary::-webkit-details-marker { display: none; }
+  .tb03-button.is-busy { cursor: wait !important; opacity: .85; }
+  .busy-msg { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 12px; border-radius: var(--radius); background: var(--warning-bg); color: var(--warning); font-size: 13px; font-weight: 500; }
+  .nerd-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: var(--space-3) 0; }
+  .nerd-table th, .nerd-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  .nerd-table th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  .nerd-table td.num, .nerd-table th.num { text-align: right; font-family: var(--font-mono); white-space: nowrap; }
+  .about .nerd-link { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
+  .statusbar .sub { margin-top: 2px; font: 400 12px var(--font-mono); color: var(--muted); overflow-wrap: anywhere; }
+  .statusbar[data-tone="busy"] { border-left-color: var(--control-border); }
+  .statusbar[data-tone="action"], .statusbar[data-tone="caution"] { border-left-color: var(--warning); background: var(--warning-bg); color: var(--warning); }
+  .statusbar[data-tone="danger"], .statusbar[data-tone="problem"] { border-left-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+  .statusbar[data-tone="done"] { border-left-color: var(--success); background: var(--success-bg); color: var(--success); }
+  .statusbar[data-tone="idle"] { position: static; border: 0; background: none; padding: 0; margin: var(--space-4) 0; }
+  .statusbar[data-tone="idle"] .head { font-size: 15px; font-weight: 400; color: var(--muted); } .statusbar[data-tone="idle"] .sub { display: none; }
+  .statusbar .sub { color: inherit; opacity: .8; }
+  .device { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--space-3) var(--space-6); margin: 0 0 var(--space-4); }
+  .device dt { color: var(--muted); font-size: 13px; } .device dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .device .mono { font: 400 12px var(--font-mono); color: var(--muted); }
+  .rows { margin: 0; padding: 0; list-style: none; }
+  .row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; }
+  .row.pending { color: var(--muted); }
+  .row .n { font: 400 13px var(--font-mono); color: var(--muted); width: 22px; } .row .grow { flex: 1; }
+  .active { border-width: 2px; border-color: var(--text); margin: var(--space-2) 0; }
+  .active h2 { font-size: 20px; margin-bottom: var(--space-2); }
+  .stage { display: grid; gap: var(--space-6); grid-template-columns: 1fr; }
+  @media (min-width: 760px) { .stage.has-img { grid-template-columns: 1fr minmax(260px, 340px); } }
+  .stage .imgs { display: grid; gap: var(--space-3); align-content: start; } .stage .imgs img { width: 100%; height: auto; border-radius: var(--radius); }
+  .actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
+  .logbtn { margin-top: var(--space-6); } .logbtn button { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font: inherit; min-height: 32px; padding: 0; }
+  pre { margin: var(--space-2) 0 0; padding: var(--space-3); background: var(--surface-recessed); font: 400 12px/1.5 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow: auto; border-radius: var(--radius); }
+  svg.ic { width: 18px; height: 18px; flex: none; margin-top: 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .tabs { margin: var(--space-4) 0 var(--space-5, 24px); }
+  .tabs .seg button { font-size: 15px; padding: 8px 18px; }
+  .seg button { white-space: nowrap; }
+  .seg button:disabled { cursor: not-allowed; opacity: .45; }
+  .lib { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); margin-bottom: var(--space-5, 24px); }
+  .card { min-width: 0; } .card h3 { font-size: 18px; margin-bottom: 2px; } .card .about { color: var(--muted); font-size: 13px; margin-bottom: var(--space-3); }
+  .roll { width: 100%; height: auto; display: block; color: var(--text); }
+  .legend { font-size: 12px; color: var(--muted); margin: var(--space-1) 0 var(--space-4); }
+  .cardact { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+  .inlist { display: inline-flex; gap: 4px; align-items: center; color: var(--success); font-size: 13px; } .inlist .ic { margin-top: 0; }
+  .prepared h2 { font-size: 20px; margin-bottom: var(--space-3); }
+  .prep { padding: var(--space-4) 0; border-top: 1px solid var(--border); } .prep:first-child { border-top: 0; padding-top: 0; }
+  .prep-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3); margin-bottom: var(--space-3); }
+  .prep-head .num { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--primary); color: var(--on-primary); font: 600 13px var(--font-ui); align-self: center; }
+  .prep-head b { font-size: 17px; } .prep-head .where { color: var(--muted); font-size: 14px; }
+  .linkbtn { margin-left: auto; background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font: inherit; font-size: 14px; min-height: 32px; padding: 0 var(--space-2); } .linkbtn:disabled { opacity: .45; }
+  .prep-body { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-6); }
+  .ctl { display: grid; gap: 4px; } .ctl .lab { font-size: 12px; color: var(--muted); }
+  .ctl .seg button { min-width: 36px; padding: 6px 10px; position: relative; }
+  .ctl .seg button.occ::after { content: ''; position: absolute; right: 4px; top: 4px; width: 5px; height: 5px; border-radius: 50%; background: var(--warning); }
+  .ctl .seg button.taken { text-decoration: line-through; }
+  .prep-state { margin-top: var(--space-3); min-height: 22px; }
+  .chip { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); } .chip .ic { margin-top: 0; } .chip.warn { color: var(--warning); } .chip.ok { color: var(--success); }
+  .startbar { display: flex; flex-wrap: wrap; gap: var(--space-5, 24px); align-items: flex-start; border-top: 1px solid var(--border); margin-top: var(--space-2); padding-top: var(--space-4); }
+  .startinfo { flex: 1 1 280px; min-width: 0; font-size: 14px; color: var(--muted); }
+  .flow { margin: var(--space-2) 0 0; padding-left: 20px; display: grid; gap: 2px; }
+  .waiting { display: flex; align-items: center; gap: var(--space-2); color: var(--muted); margin-top: var(--space-3); }
+  .pulse { width: 9px; height: 9px; border-radius: 50%; background: var(--warning); animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .2; } } @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
+  [hidden] { display: none !important; }
+  .notice { margin: var(--space-4) 0; padding: var(--space-4); border: 1px solid var(--border); border-left: 6px solid var(--warning); border-radius: var(--radius); background: var(--surface); }
+  .notice p { margin-bottom: var(--space-3); }
+  .about { display: grid; gap: var(--space-4); max-width: 760px; }
+  .about h2 { font-size: 22px; margin-bottom: var(--space-3); } .about h3 { font-size: 17px; margin: var(--space-4) 0 var(--space-2); } .about .tb03-panel > h3:first-child { margin-top: 0; }
+  .about p { line-height: 1.6; margin-bottom: var(--space-3); } .about p:last-child { margin-bottom: 0; }
+  .about .lead { font-size: 18px; line-height: 1.55; }
+  .about ul { margin: 0 0 var(--space-3); padding-left: 20px; display: grid; gap: var(--space-2); line-height: 1.55; }
+  .about .facts { display: grid; gap: var(--space-4) var(--space-6); grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); } .about .facts h3 { margin-top: 0; } .about .facts p { font-size: 14px; color: var(--muted); }
+  .about .fine { font-size: 13px; color: var(--muted); }
+  .foot { margin: var(--space-6) 0 var(--space-4); font-size: 13px; color: var(--muted); } .foot a { color: inherit; }
+  .cockpit { padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); }
+  .cockpit-head { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+  .cockpit-title { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .cockpit-title h3 { font-size: 16px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: text; padding: 2px 5px; border-radius: var(--radius); border: 1px solid transparent; }
+  .cockpit-title h3:hover { border-color: var(--border); background: var(--surface-recessed); }
+  .navbtn { width: 26px; height: 28px; padding: 0; display: grid; place-items: center; border: 1px solid var(--control-border); border-radius: var(--radius); background: var(--surface); color: var(--text); cursor: pointer; font: 600 13px var(--font-ui); flex-shrink: 0; }
+  .navbtn:hover { border-color: var(--primary); }
+  .slotpill { font: 500 11px var(--font-mono); padding: 2px 6px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface-recessed); color: var(--muted); white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; }
+  .slotpill.ok { color: var(--success); border-color: var(--success); background: var(--success-bg); }
+  .rename-wrap { display: inline-flex; align-items: center; gap: 4px; }
+  .rename-inp { width: 150px; height: 28px; padding: 0 7px; font: 600 14px var(--font-ui); background: var(--surface-recessed); color: var(--text); border: 1px solid var(--primary); border-radius: var(--radius); }
+  .rename-ok { width: 28px; height: 28px; padding: 0; display: grid; place-items: center; border: 1px solid var(--primary); border-radius: var(--radius); background: var(--primary); color: var(--on-primary); cursor: pointer; font-weight: 700; }
+  .stage-act { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; margin-left: auto; flex-shrink: 0; }
+  .stage-act .tb03-button, .cockpit-head .tb03-button { min-height: 30px; padding: 3px 10px; font-size: 12px; white-space: nowrap; }
+  .cockpit-body { display: grid; grid-template-columns: minmax(340px, 470px) minmax(0, 1fr); gap: var(--space-4); align-items: stretch; }
+  @media (max-width: 820px) { .cockpit-body { grid-template-columns: 1fr; } .cockpit-head { flex-wrap: wrap; } }
+  .stage-roll { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+  .stage-roll { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 8px; align-items: stretch; }
+  .stage-roll-main { min-width: 0; }
+  .stage-roll .roll { width: 100%; height: auto; max-height: 290px; display: block; }
+  .trpbar { display: flex; flex-direction: column; gap: 1px; user-select: none; }
+  .trp-hd { font: 600 9px/1 var(--font-mono); text-align: center; color: var(--muted); padding: 3px 0; border-radius: 3px; border: 1px solid var(--border); background: var(--surface-recessed); cursor: pointer; margin-bottom: 1px; }
+  .trp-hd.on { color: var(--primary); border-color: var(--primary); }
+  .trp-oct { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin-bottom: 2px; }
+  .trp-oct button { font: 700 8px/1 var(--font-mono); padding: 3px 0; border: 1px solid var(--border); border-radius: 2px; background: var(--surface-recessed); color: var(--muted); cursor: pointer; }
+  .trp-oct button[aria-pressed="true"] { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .trp-keys { display: flex; flex-direction: column; flex: 1; gap: 1px; }
+  .trp-k { flex: 1; min-height: 15px; border: 1px solid var(--border); border-radius: 2px; background: var(--surface); color: var(--muted); font: 600 9px/1 var(--font-mono); padding: 0; cursor: pointer; display: grid; place-items: center; }
+  .trp-k.blk { background: var(--surface-recessed); color: var(--muted); border-color: var(--control-border); width: 82%; }
+  .trp-k:hover { border-color: var(--primary); color: var(--text); }
+  .trp-k[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .vlegend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); margin-top: 6px; font-size: 12px; color: var(--muted); }
+  .vlegend span { display: inline-flex; align-items: center; gap: 5px; }
+  .tabs { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+  .volwrap { display: inline-flex; align-items: center; gap: 5px; padding: 0 7px; height: 30px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-recessed); }
+  .vol-lab { font-size: 10px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .volwrap input[type=range] { width: 64px; margin: 0; height: 20px; accent-color: var(--primary); }
+  .vol-val { font: 400 11px var(--font-mono); color: var(--text); min-width: 28px; text-align: right; }
+  .tabs { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin: 0 0 var(--space-4); border-bottom: 1px solid var(--border); }
+  .tabs-right { display: inline-flex; align-items: center; gap: 8px; padding-bottom: 6px; }
+  .tabs-right[hidden] { display: none; }
+  .tabs-right .tb03-button { min-height: 32px; padding: 0 11px; font-size: 12px; }
+  .tabs-right .seg button { font-size: 12px; min-height: 30px; padding: 4px 10px; }
+  .gearwrap { position: relative; display: inline-flex; }
+  .gearbtn { min-width: 32px; min-height: 32px; padding: 0 8px; display: grid; place-items: center; border: 1px solid var(--control-border); border-radius: var(--radius); background: var(--surface); color: var(--text); cursor: pointer; font-size: 15px; line-height: 1; }
+  .gearbtn:hover { border-color: var(--primary); }
+  .gear-pop { position: absolute; right: 0; top: 44px; z-index: 20; width: 250px; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+  .gear-opt { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; line-height: 1.4; color: var(--text); cursor: pointer; }
+  .favbtn { width: 20px; height: 24px; padding: 0; display: grid; place-items: center; border: 0; border-radius: var(--radius); background: transparent; color: var(--muted); cursor: pointer; font-size: 15px; line-height: 1; flex-shrink: 0; }
+  .favbtn:hover { color: var(--brand); }
+  .favbtn.on { color: var(--brand); }
+  .cockpit-ctl { display: grid; gap: var(--space-3); min-width: 0; }
+  .auditrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); align-items: end; margin: 0; }
+  .auditrow .num { width: 56px; font: 600 13px var(--font-mono); min-height: 30px; padding: 2px 6px; background: var(--surface-recessed); color: var(--text); border: 1px solid var(--control-border); border-radius: var(--radius); }
+  .tempo { display: flex; align-items: center; gap: var(--space-2); min-width: 0; } .tempo input[type=range] { flex: 1 1 0; width: 0; min-width: 0; margin: 0; height: 28px; accent-color: var(--primary); }
+  .cockpit-ctl input[type=checkbox], .gear-opt input[type=checkbox], .chk input[type=checkbox] { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 26px; height: 14px; margin: 0; background: var(--surface-alt); border: 1px solid var(--control-border); border-radius: 999px; cursor: pointer; transition: background .15s, border-color .15s; }
+  .cockpit-ctl input[type=checkbox]::after, .gear-opt input[type=checkbox]::after, .chk input[type=checkbox]::after { content: ''; position: absolute; left: 2px; top: 2px; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); transition: transform .15s, background .15s; }
+  .cockpit-ctl input[type=checkbox]:checked, .gear-opt input[type=checkbox]:checked, .chk input[type=checkbox]:checked { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); border-color: var(--accent); }
+  .cockpit-ctl input[type=checkbox]:checked::after, .gear-opt input[type=checkbox]:checked::after, .chk input[type=checkbox]:checked::after { transform: translateX(12px); background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+  .rknobs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; padding: 8px 6px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-recessed); }
+  @media (max-width: 560px) { .rknobs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .rknob { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; user-select: none; }
+  .rk-dial { width: 52px; height: 52px; cursor: ns-resize; border-radius: 50%; outline: none; display: grid; place-items: center; }
+  .rk-dial:focus-visible { box-shadow: 0 0 0 2px var(--primary); }
+  .rk-svg { width: 52px; height: 52px; display: block; overflow: visible; }
+  .rk-tick { stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; opacity: .32; transition: stroke .1s, opacity .1s; }
+  .rk-tick.on { stroke: var(--danger); opacity: 1; }
+  .rk-ring { fill: var(--surface); stroke: var(--control-border); stroke-width: 1.5; }
+  .rk-cap { fill: color-mix(in srgb, var(--text) 8%, var(--surface)); stroke: color-mix(in srgb, var(--text) 18%, transparent); stroke-width: 1; }
+  .rk-ptr { stroke: var(--text); stroke-width: 2.3; stroke-linecap: round; }
+  .rk-val { font: 600 12px/1.1 var(--font-mono); color: var(--text); font-variant-numeric: tabular-nums; margin-top: 1px; }
+  .rk-lab { font: 600 9px/1.1 var(--font-ui); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; text-align: center; }
+  .waveseg button { padding: 6px 10px; display: inline-grid; place-items: center; }
+  .waveseg button[aria-pressed="true"] { background: color-mix(in srgb, var(--danger) 18%, var(--surface)); color: var(--danger); }
+  .knobs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); }
+  .knob { display: grid; gap: 1px; font-size: 11px; color: var(--muted); min-width: 0; }
+  .klab { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; }
+  .knob input[type=range] { width: 100%; margin: 0; height: 22px; accent-color: var(--primary); }
+  .knob .val { font: 500 11px var(--font-mono); color: var(--text); }
+  .knob select, .fxhead select { width: 100%; min-width: 0; max-width: 100%; font: 500 12px var(--font-ui); height: 26px; box-sizing: border-box; padding: 0 6px; background: var(--surface); color: var(--text); border: 1px solid var(--control-border); border-radius: var(--radius); }
+  .fxstrip { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: var(--space-3); }
+  @media (max-width: 560px) { .fxstrip { grid-template-columns: 1fr; } }
+  .fxcard { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; min-width: 0; background: var(--surface-recessed); display: grid; gap: 6px; }
+  .fxhead { display: grid; gap: 5px; }
+  .fxon { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 12px; cursor: pointer; white-space: nowrap; margin: 0; }
+  .fxpair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: end; }
+  .cockpit-ctl .status { color: var(--danger); font-size: 12px; min-height: 0; }
+  .ptbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-3); }
+  .ptbar input[type=search] { flex: 1 1 150px; min-width: 130px; height: 34px; padding: 0 10px; font: 400 13px var(--font-ui); background: var(--surface); color: var(--text); border: 1px solid var(--control-border); border-radius: var(--radius); }
+  .ptbar .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer; white-space: nowrap; }
+  .ptgrid { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: var(--space-5, 24px); } @media (max-width: 720px) { .ptgrid { grid-template-columns: 1fr; } }
+  .ptrow { display: grid; gap: 6px; padding: 9px 11px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); cursor: pointer; min-width: 0; transition: border-color .12s, background .12s; }
+  .ptrow:hover { border-color: var(--control-border); background: color-mix(in srgb, var(--text) 2%, var(--surface)); }
+  .ptrow.sel { border-color: var(--primary); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 35%, transparent); }
+  .ptrow.playing { border-color: var(--danger); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 45%, transparent); }
+  .ptrow.empty { opacity: .5; }
+  .pt-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .pt-bot { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 400 11px/1.2 var(--font-mono); color: var(--muted); }
+  .ptplay { width: 24px; height: 24px; padding: 0; display: grid; place-items: center; border: 1px solid var(--control-border); border-radius: 50%; background: var(--surface-recessed); color: var(--text); cursor: pointer; font-size: 9px; flex: none; }
+  .ptrow.playing .ptplay { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .ptname { font: 600 13px/1.2 var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
+  .ptspark { width: 100%; height: 34px; display: block; color: var(--text); background: var(--surface-recessed); border-radius: 4px; padding: 2px 0; }
+  .ptadd { min-height: 22px; padding: 1px 8px; font: 600 11px var(--font-ui); border: 1px solid var(--control-border); border-radius: var(--radius); background: var(--surface-recessed); color: var(--text); cursor: pointer; white-space: nowrap; }
+  .ptadd:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+  .ptadd:disabled { opacity: .45; cursor: not-allowed; }
+  .memwrap { grid-column: 1 / -1; display: grid; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+  .mem-row { display: grid; grid-template-columns: 20px repeat(8, minmax(0, 1fr)); gap: 6px; align-items: center; }
+  .mem-sec { font: 700 12px var(--font-mono); color: var(--muted); text-align: center; }
+  .memcell { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px; min-height: 56px; padding: 5px 4px; border: 1px solid var(--border); border-radius: 5px; background: var(--surface-recessed); cursor: pointer; color: var(--text); }
+  .memcell:hover { border-color: var(--control-border); }
+  .memcell.sel { border-color: var(--primary); }
+  .memcell.playing { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .memcell.playing .ptspark { background: transparent; color: #fff; }
+  .memcell.empty { opacity: .4; }
+  .memcell-n { font: 600 10px/1 var(--font-mono); opacity: .75; }
+  .memcell .ptspark { height: 22px; background: transparent; padding: 0; }
+  .ptempty-msg { grid-column: 1 / -1; color: var(--muted); font-size: 14px; padding: var(--space-4); text-align: center; border: 1px dashed var(--border); border-radius: var(--radius); }
+</style>
+</head>
+<body>
+<div class="tb03-ui">
+<main class="tb03-shell">
+  <div class="app-head">
+    <header class="tb03-banner" role="img" aria-label="TB-(3)03 — For the love of Acid"></header>
+    <div class="app-meta">
+      <div id="usbPill" class="usb-conn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 14V3M8 3l-2 2M8 3l2 2M8 10L4.5 8V6.5M8 8.5L11.5 7V5.5"/><circle cx="8" cy="14" r="1.2" fill="currentColor"/><circle cx="4.5" cy="5.5" r="1" fill="currentColor"/><rect x="10.5" y="4.2" width="2" height="2" rx=".4" fill="currentColor"/></svg><div><div class="usb-conn-t" id="usbTitle">Connecting...</div><div class="usb-conn-s" id="usbSub">USB</div></div></div>
+    </div>
+  </div>
+
+  <aside class="notice" id="notice" hidden><p><b>Before you start.</b> TB-(3)03 is a hobby project, shared as it is. Updating firmware or writing patterns always carries a little risk, and you use it at your own risk.</p>
+    <div class="actions"><button type="button" class="tb03-button tb03-button--primary" onclick="ack()">Got it</button><button type="button" class="tb03-button" onclick="gotoAbout()">Read the plain-words version</button></div></aside>
+  <div class="tabs"><div class="navtabs" role="tablist" aria-label="Section"><button type="button" data-tab="patterns" aria-pressed="false">Patterns</button><button type="button" data-tab="firmware" aria-pressed="true">Firmware</button><button type="button" data-tab="about" aria-pressed="false">About</button></div><div class="tabs-right"><span id="pttoptools" style="display:inline-flex;align-items:center;gap:8px" hidden><div id="abSeg" class="seg" role="group" aria-label="A/B monitor" hidden><button type="button" data-ab="web" aria-pressed="false" onclick="setAB('web')" title="Listen to Web player only (TB-03 paused)">A: Web</button><button type="button" data-ab="tb03" aria-pressed="false" onclick="setAB('tb03')" title="Listen to TB-03 only (Web muted)">B: TB-03</button><button type="button" data-ab="both" aria-pressed="true" onclick="setAB('both')" title="Listen to both synced together">Both</button></div><button type="button" id="syncMidiBtn" class="tb03-button" aria-pressed="false" onclick="toggleSyncTB03()" title="Lock TB-03 MIDI Clock + Start/Stop + bidirectional knob mirror">Sync TB-03</button></span><div class="seg theme-seg" role="group" aria-label="Theme"><button type="button" data-t="light" aria-pressed="false" title="Light theme">Light</button><button type="button" data-t="dark" aria-pressed="false" title="Dark theme">Dark</button><button type="button" data-t="system" aria-pressed="true" title="System theme">Auto</button></div><div id="ptgear" class="gearwrap"></div></div></div>
+  <div class="statusbar" id="status" data-tone="busy" role="status"><div class="head" id="headline">Starting...</div><div class="sub" id="sub"></div></div>
+  <div id="fw"><section id="steps"></section><div id="fwmeta" class="fw-meta-list"></div><div id="fwutil" class="fw-util-bar"></div></div>
+  <section id="pt" hidden>
+    <div id="ptcockpit" class="tb03-panel cockpit" hidden>
+      <div class="cockpit-head">
+        <button type="button" id="ptPlayBtn" class="tb03-button tb03-button--primary" data-play="" onclick="playSelected()" title="Play / Stop (Space)">▶ Play</button>
+        <button type="button" id="ptFavBtn" class="favbtn" onclick="toggleFav(SELECTED, event)" title="Favorite">♡</button>
+        <button type="button" class="navbtn" onclick="stepPattern(-1)" title="Previous pattern" aria-label="Previous pattern">‹</button>
+        <button type="button" class="navbtn" onclick="stepPattern(1)" title="Next pattern" aria-label="Next pattern">›</button>
+        <div class="cockpit-title"><h3 id="ptTitle" onclick="startRename()" title="Click to rename"></h3><span id="ptSlotPill"></span></div>
+        <div class="stage-act">
+          <div id="ptvol" class="volwrap"></div>
+          <button type="button" id="saveSoundBtn" class="tb03-button" onclick="saveCurrentSound(false)" title="Save current waveform, tempo, knobs and FX for this pattern">Save</button>
+          <button type="button" id="sendMidiBtn" class="tb03-button" onclick="sendKnobsToUnit()" title="Send synth & FX knob CCs once to connected TB-03 over USB MIDI">→ TB-03</button>
+          <span id="ptStageUpload"></span>
+        </div>
+      </div>
+      <div class="cockpit-body">
+        <div id="ptstage" class="stage-roll"></div>
+        <div id="audition"></div>
+      </div>
+    </div>
+    <div id="ptlib"></div>
+    <div id="ptup"></div>
+  </section>
+  <section id="ab" class="about" hidden>
+    <div class="tb03-panel ab-hero">
+      <h2>About TB-(3)03</h2>
+      <p class="lead">The TB-03 brought the unmistakable experience of the TB-303 to a new generation of musicians. TB-(3)03 takes that instrument a step closer to the sound of the original: its lively filter, distinctive waveforms and the way accents build into that unmistakable squelch.</p>
+      <p><b>The change is the voice.</b> The sequencer, knobs, MIDI, USB audio and display remain the same Roland originals. Your TB-(3)03 still works like a regular TB-03 — it just has a new and improved sound engine, built to capture more of the small details that make the TB-303 so unique and special.</p>
+      <div class="ab-tagline">TB-(3)03 — The Boutique for connoisseurs.</div>
+      <div class="ab-stats">
+        <div class="ab-stat"><b>96 → 192 kHz</b><span>Twice the filter rate for open, vocal squelch</span></div>
+        <div class="ab-stat"><b>Leaner &amp; Closer</b><span>Fewer instructions &amp; simpler math than stock</span></div>
+        <div class="ab-stat"><b>Upgraded Effects</b><span>Classic analog overdrive pedals &amp; richer delay + reverb</span></div>
+      </div>
+    </div>
+    <div class="tb03-panel">
+      <div class="ab-eyebrow">CIRCUIT CHARACTER</div>
+      <h3>Why it sounds different</h3>
+      <p>The magic of the TB-303 isn’t just a waveform through a resonant filter. Its sound comes from the behaviour of the components themselves and how they interact as you play.</p>
+      <div class="ab-feats">
+        <div class="ab-feat"><div class="ab-feat-n">01 · OSCILLATOR</div><b>A saw that curves</b><p>In the original it is a capacitor charging, so it curves, and it doesn’t snap back instantly.</p></div>
+        <div class="ab-feat"><div class="ab-feat-n">02 · SHAPER</div><b>A square wave with character</b><p>In the original, a transistor shapes the square from the saw, and its shape changes with pitch. We simulated that transistor from the service-notes schematic.</p></div>
+        <div class="ab-feat"><div class="ab-feat-n">03 · FILTER</div><b>A filter that bends</b><p>The diode ladder’s four interacting stages respond to the signal, each one bending when the signal gets loud to create that rubbery, vocal squelch.</p></div>
+        <div class="ab-feat"><div class="ab-feat-n">04 · ENVELOPE</div><b>Accents that build</b><p>The accent is a capacitor that charges faster than it discharges, so rapid accented notes stack up and push the cutoff higher each time — the memory everybody finds hardest to copy.</p></div>
+        <div class="ab-feat"><div class="ab-feat-n">05 · GLIDE</div><b>Slides that flow</b><p>A resistor and capacitor from the schematic give a glide of about 22 milliseconds, joining notes without restarting their envelopes so a 303 line comes alive.</p></div>
+      </div>
+    </div>
+    <div class="ab-split">
+      <div class="tb03-panel">
+        <div class="ab-eyebrow">THE ORIGIN</div>
+        <h3>Where the voice comes from</h3>
+        <p>These details are at the heart of <b>ThreeB3</b>, our desktop recreation of the original circuit, developed from PCB tracing, schematics and component values.</p>
+        <div class="ab-quote">“It started with a stubborn question: what makes a 303 sound like a 303? Not a sawtooth into a resonant low-pass filter — the real box gets its sound from analog parts that misbehave in the same way every time.”</div>
+        <p>None of it was set by taste. Every constant was fitted against something real: recordings of a real TB-303 playing labelled knob settings, a rapid-accent test, the schematic and service notes, Robin Whittle’s analyses of the 303’s timing, and the MIDI-out of a TD-3-MO as a clock reference. A change only stayed if it helped its own recording without making the others worse.</p>
+      </div>
+      <div class="tb03-panel">
+        <div class="ab-eyebrow">THE PORT</div>
+        <h3>From the desktop to the Boutique</h3>
+        <p>ThreeB3 runs on a computer with floating-point headroom to spare. The TB-03 runs on a compact hardware DSP where the entire voice has to execute straight through on every sample with no room for loops.</p>
+        <p>By working out knob-only math ahead of time and distilling the diode ladder’s nonlinear curve into leaner, purpose-built math, TB-(3)03 actually uses <b>fewer instructions and less memory than Roland’s stock voice</b> — freeing enough room to run the filter at <b>192 kHz</b> (twice the stock rate) and capture the full character of the desktop model right inside the Boutique.</p>
+      </div>
+    </div>
+    <div class="ab-split-rev">
+      <div class="tb03-panel">
+        <div class="ab-eyebrow">IN THE BROWSER</div>
+        <h3>Play it before you flash</h3>
+        <p>The <b>Patterns</b> tab brings the TB-(3)03 voice right into your browser, so you can explore patterns without touching your hardware — or lock it to your TB-03 over USB MIDI for live A/B comparison.</p>
+        <p>It follows the sequencer rules of the real TB-303: ties hold the gate, slides join notes, accents latch at note start, and the gate closes inside the last step. With the optional <i>Voice + Effects</i> firmware, the upgraded overdrive pedals and delay/reverb run natively on the TB-03 too.</p>
+      </div>
+      <div class="tb03-panel">
+        <div class="ab-eyebrow">FIRST LISTEN</div>
+        <h3>What you will hear</h3>
+        <p>The new voice is a bit louder and brighter than the stock voice (on our unit roughly 4 to 6 dB louder, with noticeably more top end), and its accents and resonance build and bite differently. Whether that is better is a matter of taste, which is why it is nice that you can flash Roland’s voice back anytime.</p>
+        <p>No two original 303s are exactly alike, and the model still has its own differences from individual units — at high resonance the first couple of milliseconds of a note can carry a touch more top end, and bass weight varies between vintage boxes.</p>
+        <div class="ab-callout"><b>Tip before your first listen:</b> Turn your TB-03 volume down slightly — the upgraded voice has noticeably more output and top-end presence than stock.</div>
+      </div>
+    </div>
+    <div class="tb03-panel facts">
+      <div><h3>What changes</h3><p>Only the DSP program slots inside the 4 MB firmware — verified byte-for-byte before anything is written.</p></div>
+      <div><h3>What stays</h3><p>Everything else in the firmware, byte for byte: sequencer, display, USB audio, MIDI, and bootloader. Your patterns are backed up first.</p></div>
+      <div><h3>How to undo it</h3><p>Return to Roland’s original 1.07 firmware anytime via <b>Downgrade to Roland 1.07</b> on the Firmware tab.</p></div>
+    </div>
+    <div class="tb03-panel nerd-link">
+      <div><h3 style="margin:0 0 4px">Under the Hood (Nerd Talk)</h3><p style="margin:0;color:var(--muted);font-size:14px">How TB-(3)03 outperforms the stock TB-03 engine — doubling the filter rate from 96 to 192 kHz and fitting upgraded overdrive, delay &amp; reverb into fewer instructions than Roland’s original firmware.</p></div>
+      <button type="button" class="tb03-button" onclick="toggleNerd(true)">Read →</button>
+    </div>
+    <div class="tb03-panel" id="smallprint">
+      <h3>The small print, in plain words</h3>
+      <p>TB-(3)03 is an independent hobby project shared <b>“AS IS”</b> under the Apache License 2.0, with no warranty of any kind. Writing firmware or patterns to hardware always carries risk — including data loss, a voided warranty, or an unusable instrument. <b>By downloading, building, or using this software, you accept sole responsibility for your instrument, your patterns, and any outcomes.</b> Neither the project contributors nor Roland Corporation accept any liability for loss or damage to the fullest extent permitted by law.</p>
+      <p>We have built in safeguards to help you stay safe: the utility checksums every image before writing, backs up your patterns first, reads back everything it writes, and can restore Roland’s original 1.07 firmware at any time. Keep USB and power steady while flashing, keep independent backups, and never hold pattern button 2 while powering on (it factory-resets the unit). Please do not contact Roland for support with unofficial firmware.</p>
+      <p class="fine">Roland, TB-03, TB-303 and Boutique are trademarks of Roland Corporation. Behringer and TD-3-MO are trademarks of their owners. TS808, ProCo RAT, and Big Muff Pi are trademarks of their respective owners, named only to describe circuit topology inspiration.</p>
+    </div>
+  </section>
+
+  <section id="nerd" class="about" hidden>
+    <div class="tb03-panel ab-hero">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px">
+        <h2 style="margin:0">Under the Hood — Inside TB-(3)03</h2>
+        <button type="button" class="tb03-button" onclick="toggleNerd(false)">← Back to About</button>
+      </div>
+      <p class="lead">The Roland TB-03’s stock firmware already pushes its custom DSPs hard — yet TB-(3)03 upgrades both the <b>synthesizer voice</b> (doubling the filter rate to 192 kHz) and the <b>built-in effects</b> (classic analog overdrive pedals plus richer delay and reverb) while using <i>fewer instructions and less memory</i> than Roland’s original code.</p>
+      <div class="ab-stats">
+        <div class="ab-stat"><b>742 vs 751</b><span>Voice instructions (smaller than stock)</span></div>
+        <div class="ab-stat"><b>2× Filter Rate</b><span>192 kHz midpoint RK2 diode ladder</span></div>
+        <div class="ab-stat"><b>−58 insns FX</b><span>Leaner overdrive &amp; upgraded delay/reverb</span></div>
+      </div>
+    </div>
+
+    <div class="tb03-panel">
+      <div class="ab-eyebrow">01 · HARDWARE STARTING POINT</div>
+      <h3>Roland’s Dual-DSP Architecture</h3>
+      <p>Inside every Boutique TB-03 sits an ARM host CPU feeding two Roland <b>ESC2</b> 24-bit floating-point audio DSPs running at 96 kHz. There are no loops and no dynamic branches in the voice path — each DSP executes its entire microprogram straight through from top to bottom on every single audio sample, 96,000 times a second.</p>
+      <p><b>Chip 1</b> synthesizes the 303 voice; <b>Chip 0</b> runs the effects chain (Overdrive followed by Delay/Reverb) and mixes the output. Every program in TB-(3)03 stays strictly inside Roland’s stock instruction and byte ceilings, with zero conditional jumps:</p>
+      <table class="nerd-table">
+        <thead><tr><th>DSP Slot</th><th class="num">Roland Stock v1.07</th><th class="num">TB-(3)03 Engine</th><th class="num">Savings / Budget</th></tr></thead>
+        <tbody>
+          <tr><td><b>Voice Synth (Chip 1)</b></td><td class="num">751 insns · 7,242 B</td><td class="num"><b>742 insns · 6,100 B</b></td><td class="num"><b>−9 insns · −1,142 B</b></td></tr>
+          <tr><td><b>Overdrive (Chip 0, Slot 1)</b></td><td class="num">184 insns · 2,914 B</td><td class="num"><b>126 insns · 1,080 B</b></td><td class="num"><b>−58 insns · −1,834 B</b></td></tr>
+          <tr><td><b>Delay + Reverb (Chip 0, Slot 2)</b></td><td class="num">1,208 B (Tape Echo)</td><td class="num"><b>69 insns · 1,208 B</b></td><td class="num"><b>100% within stock slot</b></td></tr>
+          <tr><td><b>Stereo Delay / Reverb (Slot 2)</b></td><td class="num">596 B / 1,208 B</td><td class="num"><b>596 B / 1,208 B</b></td><td class="num"><b>100% within stock slots</b></td></tr>
+        </tbody>
+      </table>
+      <p class="fine">Zero condition words and zero jumps inside every DSP kernel guarantee deterministic timing and full hardware safety.</p>
+    </div>
+
+    <div class="tb03-panel">
+      <div class="ab-eyebrow">02 · THE REFERENCE MODEL</div>
+      <h3>From ThreeB3 to Hardware Silicon</h3>
+      <p>Before writing a single DSP instruction for the TB-03, we built <b>ThreeB3</b> — a full component-level desktop recreation of the original Roland TB-303 circuit. Instead of approximating a generic subtractive synth, ThreeB3 models the actual schematic: the charging-capacitor sawtooth, the transistor square shaper, the four-stage coupled diode ladder, the asymmetric accent capacitor, and the 22 ms RC slide — calibrated directly against recordings of real TB-303 hardware across labelled knob sweeps and rapid-accent tests.</p>
+      <p>The design challenge for TB-(3)03 was simple to state and hard to solve: <b>distill that desktop accuracy into straight-line ESC2 microcode without losing the nonlinear feel that makes a 303 come alive.</b></p>
+    </div>
+
+    <div class="ab-split">
+      <div class="tb03-panel">
+        <div class="ab-eyebrow">03 · DOUBLING THE FILTER RATE</div>
+        <h3>Why 96 kHz Isn’t Enough — and How We Hit 192 kHz</h3>
+        <p>A real TB-303 diode ladder is a strongly nonlinear, four-stage coupled circuit. At 96 kHz, pushing cutoff, resonance, and accent simultaneously causes digital filter warping and forces steep stability limits that dull the top end.</p>
+        <p>TB-(3)03 runs <b>two full midpoint RK2 integration sub-steps per 96 kHz sample (192 kHz effective filter rate)</b> inside Chip 1’s budget. Rather than spending dozens of cycles on generic divisions and transcendentals, we measured the real physical voltage swing across every diode pair inside the ladder and replaced heavy divisions with a strictly monotonic, division-free odd polynomial accurate to <code>&lt; 5×10<sup>−4</sup></code>, a cubic Q21 readout accurate to <code>&lt; 10<sup>−6</sup></code>, and precomputed knob-only coefficients.</p>
+        <p>The payoff: <b>+0.2 dB match to the full desktop ThreeB3 reference all the way out to 24 kHz</b>, even under full cutoff, envelope mod, and stacked accents.</p>
+      </div>
+      <div class="tb03-panel">
+        <div class="ab-eyebrow">04 · CIRCUIT DETAILS</div>
+        <h3>Real Analog Behavior, Not Generic DSP</h3>
+        <p>Every stage in the voice path mirrors the actual TB-303 schematic:</p>
+        <ul>
+          <li><b>Curved capacitor saw &amp; transistor square</b> — band-limited with deduplicated PolyBLEP and pitch-dependent pulse asymmetry.</li>
+          <li><b>Asymmetric accent capacitor</b> — charges faster than it discharges, so rapid accented steps genuinely stack cutoff and punch.</li>
+          <li><b>Physical Q2 BJT VCA</b> — models the transistor’s smooth <code>softplus</code> turn-on and 0.6 ms RC gate response, eliminating harsh digital note-end step clicks (<code>−82.8 dB</code> above 4 kHz).</li>
+          <li><b>Calibrated J6 headroom</b> — matched to the real TB-303 output buffer so accented notes stay punchy and open instead of brittle.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="tb03-panel">
+      <div class="ab-eyebrow">05 · CHIP-0 EFFECTS</div>
+      <h3>Upgraded Overdrive, Delay &amp; Reverb — Leaner Than Stock</h3>
+      <p>The optional <i>Voice + Effects</i> firmware upgrades Chip 0 with richer, circuit-modeled effects adapted from our desktop engine — all without touching Roland’s ARM control code:</p>
+      <div class="ab-feats">
+        <div class="ab-feat"><div class="ab-feat-n">SLOT 1 · OVERDRIVE</div><b>3 Classic Analog Pedals</b><p>Roland’s stock overdrive has 131 hardcoded ARM patch sites. We leave it safely in RAM and jump into a clean slot hosting <b>TS808</b>, <b>LM308 RAT</b>, and <b>V3 NYC Big Muff Pi</b> models — 58 instructions leaner than stock, with exact 0.0 bypass and an authentic Alpha-10A drive taper.</p></div>
+        <div class="ab-feat"><div class="ab-feat-n">SLOT 2 · DELAY &amp; REVERB</div><b>d.rEv · dLy · rEv</b><p>Upgrades the three delay modes to combined <b>Delay + Reverb</b> (Type 1, live TIME &amp; DEPTH), <b>Stereo Delay</b> (Type 2), and <b>Reverb</b> (Type 3) using custom hardware EDM delay-line tables and matching 7-segment LED mode names.</p></div>
+        <div class="ab-feat"><div class="ab-feat-n">VERIFICATION</div><b>Emulator &amp; Browser Parity</b><p>Every firmware image is verified in a full two-CPU ARM+DSP emulator before release, and the browser engine in the <b>Patterns</b> tab matches the compiled hardware voice to <b>−86.7 to −104.6 dB</b>.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="logbar" hidden><button type="button" id="logtoggle" hidden>Show log</button><pre id="log" hidden></pre></div>
+  <footer class="foot">TB-(3)03 is an independent fan project, not affiliated with Roland. Provided “AS IS” — you use it solely at your own risk. <a href="#" onclick="gotoAbout(); return false;">The small print</a></footer>
+  <div class="sr" aria-live="polite" id="live"></div>
+</main>
+</div>
+<script>
+const T = '__TOKEN__';
+let S = {}, busy = false, busyAction = '', busySec = 0, busyIv = null, lastKey = '', lastHead = '', lastResult = '';
+const BUSY_TEXT = {
+  flash: 'Writing firmware to the TB-03 drive and ejecting safely',
+  set_fw_variant: 'Switching firmware image and verifying checksum',
+  build_firmware: 'Patching and verifying TB-(3)03 firmware images',
+  recheck: 'Running sound check on the TB-03',
+  restore: 'Preparing Roland stock firmware',
+  new_run: 'Resetting upgrade session',
+};
+function startBusy(action) {
+  busy = true; busyAction = action; busySec = 0;
+  clearInterval(busyIv);
+  busyIv = setInterval(() => {
+    busySec++;
+    const el = $('busyTimer');
+    if (el && BUSY_TEXT[busyAction]) el.textContent = `${BUSY_TEXT[busyAction]}… (${busySec}s)`;
+    document.querySelectorAll('button.is-busy').forEach(b => {
+      if (b.dataset.busyAct === busyAction) b.textContent = busyAction === 'flash' ? `Writing… (${busySec}s)` : `Working… (${busySec}s)`;
+    });
+  }, 1000);
+}
+function stopBusy() { clearInterval(busyIv); busyIv = null; busy = false; busyAction = ''; busySec = 0; }
+const $ = id => document.getElementById(id);
+const has = h => (S.history || []).includes(h);
+const IC = {
+  ok: '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4.5 8.2l2.3 2.3 4.7-4.9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+  hand: '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 8V3.5a1 1 0 012 0V7m0-3.5a1 1 0 012 0V7m0-2a1 1 0 012 0V9m0-2a1 1 0 012 0v3.5A4.5 4.5 0 018 15 4 4 0 015.2 13.8L2.5 10.5a1 1 0 011.5-1.3L5 10.3" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>',
+  warn: '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8L15 14H1z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 6v4M8 11.7v.3" stroke="currentColor" stroke-width="1.6"/></svg>',
+  wait: '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4v4.3l3 1.7" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>'
+};
+const ICON = { busy: IC.wait, action: IC.hand, caution: IC.warn, danger: IC.warn, problem: IC.warn, done: IC.ok };
+const img = (f, alt) => `<img src="/static/assets/${f}" alt="${alt}">`;
+
+async function post(name, body = {}) {
+  startBusy(name); draw();
+  try {
+    const r = await fetch('/api/' + name, { method: 'POST', headers: { 'X-Token': T }, body: JSON.stringify(body) });
+    if (r.status === 403) { location.reload(); return; }
+    const j = await r.json(); lastResult = j.log; if (!j.ok) { $('log').hidden = false; $('logtoggle').textContent = 'Hide log'; }
+  } catch (e) { lastResult = 'The server did not answer: ' + e; $('log').hidden = false; $('logtoggle').textContent = 'Hide log'; }
+  stopBusy(); poll(true);
+}
+
+function steps() {
+  const v = S.volumes || [], again = S.verdict_pre === 'WAVE' || S.verdict_pre === 'PLAYING' || (has('restarted') && !has('verified') && S.tone !== 'busy' && S.verdict_post);
+  return [
+    { lbl: 'Connect', t: 'Connect the unit', cat: 'USB connection', wait: 'Waiting for TB-03 on USB…', done: has('prechecked') || has('already_patched'), x: S.verdict_pre === 'PLAYING' ? 'The TB-03 is currently playing a pattern. Press <b>RUN/STOP</b> on the unit to pause playback, then click Check again.' : S.verdict_pre === 'WAVE' ? 'Set the TB-03 waveform switch to <b>square</b>, then click Check again.' : S.usb ? 'TB-03 detected on USB — running quick sound check to see what firmware is installed…' : 'Connect the TB-03 by USB and switch it on.', img: [['instruction-connect-usb.svg', 'Connect the USB cable and switch the unit on']], btn: (S.verdict_pre === 'WAVE' || S.verdict_pre === 'PLAYING') ? [['Check again', 'recheck']] : [] },
+    { lbl: 'Backup',  t: 'Back up your patterns', cat: 'Pattern backup', wait: 'Waiting for backup mode…', done: has('unit_backup_done'), x: 'Switch the unit off, then on again while holding <b>RUN/STOP</b> until the display shows <b style="white-space:nowrap">----</b>, then let go.', img: [['instruction-enter-backup.svg', 'Hold RUN/STOP while switching the unit on']] },
+    { lbl: 'Update',  t: 'Enter update mode', cat: 'Update mode', wait: 'Waiting for update drive (S1)…', done: has('staged'), x: 'Switch the unit off, then on again while holding <b>WRITE/NEXT</b> until the display shows <b>S1</b>, then let go. Never hold pattern button 2: it resets the unit.', img: [['instruction-enter-update.svg', 'Hold WRITE/NEXT while switching the unit on']] },
+    { lbl: 'Write',   t: 'Write the firmware', cat: 'Firmware transfer', wait: 'Ready to copy firmware…', done: has('ejected'), x: `Choose which firmware to install, then copy <b>${(S.target && S.target.label) || 'TB-(3)03 firmware'}</b> to the unit. This does not start the flash.`, btn: [['Write firmware to the unit', 'flash']] },
+    { lbl: 'Flash',   t: 'Start the flash', cat: 'Device flash', wait: 'Waiting for confirmation…', done: has('completed'), x: 'Press <b>WRITE/NEXT</b> once. The display shows <b>S2</b>, counts from 01 to 100, then shows <b>OK</b>.<br><br>Confirm that WRITE/NEXT is lit.', img: [['instruction-start-flash.svg', 'Press WRITE/NEXT once'], ['instruction-complete.svg', 'WRITE/NEXT is steadily lit and the display shows OK']], btn: [['Confirm', 'completed']], danger: true },
+    { lbl: 'Verify',  t: 'Restart and verify', cat: 'Verification', wait: 'Waiting for TB-03 to restart on USB…', done: has('verified') || has('already_patched'), x: 'Switch the unit off, wait a moment, then switch it on normally. The page checks the sound by itself.' + (has('restarted') && !has('verified') && S.verdict_post ? `<div class="ab-callout" style="margin-top:12px">${S.headline || 'Audio check did not complete automatically — check that volume is up and click Check again, or skip if it sounds right.'}</div>` : '') + (!has('restarted') && has('completed') && !S.restore ? '<div class="ab-callout" style="margin-top:14px"><b>Stuck on <code>tb03</code> with no USB?</b> The upgrade may not have started cleanly — first try a full power cut: <b>unplug the USB cable</b> (and remove batteries if installed, as the rear switch is a soft CPU switch) for 3 seconds, reconnect, and switch on. If it still stays on <code>tb03</code>, you can safely revert to Roland’s stock firmware: click <b>Restore Roland 1.07 firmware</b> below, cut power, hold <b>WRITE/NEXT</b> while powering on (<b>S1</b>), and follow the restore steps.</div>' : ''), img: [['instruction-restart.svg', 'Switch off, wait, switch on normally']], btn: again ? [['Check again', 'recheck'], ['Skip check (sounds good)', 'skip_verify']] : (!has('restarted') && has('completed') && !S.restore ? [['Restore Roland 1.07 firmware', 'restore']] : []) }
+  ];
+}
+
+let DISMISSED_DONE = null, SHOW_NERD = false;
+function dismissStatus() { DISMISSED_DONE = lastHead; draw(); }
+function toggleNerd(on) { SHOW_NERD = !!on; draw(); window.scrollTo(0, 0); }
+
+let prepErr = '', prepUploading = false;
+async function uploadOrigFile(file) {
+  if (!file || prepUploading) return;
+  prepErr = ''; prepUploading = true; draw();
+  try {
+    const r = await fetch('/api/upload_orig', { method: 'POST', headers: { 'X-Token': T, 'Content-Type': 'application/octet-stream' }, body: file });
+    const j = await r.json();
+    if (!j.ok) prepErr = j.log || 'Upload failed.';
+  } catch (e) { prepErr = 'Could not upload file: ' + e; }
+  prepUploading = false; poll();
+}
+function onOrigDrop(ev) {
+  ev.preventDefault(); ev.currentTarget.classList.remove('over');
+  const f = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+  if (f) uploadOrigFile(f);
+}
+
+function draw() {
+  const src = TAB === 'patterns' && S.patterns ? S.patterns : S, h = src.headline || 'Starting...', tone = src.tone || 'busy';
+  if (h !== DISMISSED_DONE && tone !== 'done') DISMISSED_DONE = null;
+  // Eliminate redundant banners: on Patterns hide idle text; on Firmware only show alerts/danger/done (active step card already carries the instruction!)
+  const hideBanner = TAB === 'about'
+    || (TAB === 'patterns' && tone === 'idle')
+    || (TAB === 'firmware' && (tone === 'action' || tone === 'busy'))
+    || (tone === 'done' && DISMISSED_DONE === h);
+  $('fw').hidden = TAB !== 'firmware'; $('pt').hidden = TAB !== 'patterns'; $('ab').hidden = TAB !== 'about' || SHOW_NERD; $('nerd').hidden = TAB !== 'about' || !SHOW_NERD; $('status').hidden = hideBanner; $('notice').hidden = ACK(); $('logbar').hidden = $('log').hidden; document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === TAB)));
+  $('status').dataset.tone = tone;
+  $('headline').innerHTML = (ICON[tone] || '') + '<span>' + h + '</span>' + (tone === 'done' ? '<button type="button" class="dismiss" onclick="dismissStatus()" title="Dismiss message" aria-label="Dismiss">×</button>' : '');
+  const lastEv = (S.events || []).slice(-1)[0] || '';
+  $('sub').textContent = /sound check \(pre\): (UNEXPECTED|INCONCLUSIVE)/.test(lastEv) ? '' : lastEv;
+  if (h !== lastHead) { lastHead = h; $('live').textContent = h; }
+  const dv = S.volumes || [], t = S.target || {}, fv = S.fw_variant || {}, fp = S.fw_prep || {};
+  const prepHtml = (!fp.ready && !has('ejected') && fp.orig_dir)
+    ? (!fp.has_orig
+        ? `<div class="fw-step-card" style="margin-bottom:var(--space-4)">
+            <div class="fw-step-eyebrow"><span>FIRST-TIME SETUP</span><span class="cat">PREPARE FIRMWARE</span></div>
+            <h3>Provide Roland’s official TB-03 v1.07 update</h3>
+            <p style="margin:0;color:var(--muted);line-height:1.5;font-size:13.5px">TB-(3)03 never redistributes Roland’s firmware — it patches your own copy locally in ~2 seconds so you can flash safely and revert to stock anytime.</p>
+            <div class="fw-prep-grid">
+              <ol class="fw-prep-steps">
+                <li><span class="fw-prep-num">1</span><div><strong>Download Roland’s v1.07 update</strong>Search Roland’s support site for <i>“TB-03 System Program 1.07”</i> (<code>boutique2_sys_107.zip</code>).</div></li>
+                <li><span class="fw-prep-num">2</span><div><strong>Drop the .zip right here</strong>No need to unzip — we extract <code>BQ2_UPD.BIN</code> and verify its exact SHA-256 automatically.</div></li>
+                <li><span class="fw-prep-num">3</span><div><strong>Ready to flash</strong>Both <b>Voice only</b> and <b>Voice + Effects</b> images build locally, then the 6-step upgrade wizard begins.</div></li>
+              </ol>
+              <input type="file" id="origFileIn" accept=".bin,.BIN,.zip,.ZIP" hidden onchange="if(this.files[0])uploadOrigFile(this.files[0]);this.value=''">
+              <div class="fw-dropzone" onclick="$('origFileIn').click()" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="onOrigDrop(event)">
+                <div class="dz-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div>
+                <div class="dz-title">${prepUploading ? 'Verifying Roland v1.07…' : 'Drop boutique2_sys_107.zip here'}</div>
+                <div class="dz-sub">${prepUploading ? 'Checking SHA-256 &amp; building TB-(3)03 images…' : 'Accepts .zip or extracted BQ2_UPD.BIN'}</div>
+                ${prepUploading ? '' : '<button type="button" class="tb03-button tb03-button--primary" style="margin-top:4px;pointer-events:none">Select firmware file…</button>'}
+                <div class="dz-local">Processed 100% locally on this computer</div>
+              </div>
+            </div>
+            ${prepErr ? `<div class="fw-prep-err">${prepErr}</div>` : ''}
+          </div>`
+        : `<div class="fw-step-card" style="margin-bottom:var(--space-4)">
+            <div class="fw-step-eyebrow"><span>FIRST-TIME SETUP</span><span class="cat">BUILD &amp; VERIFY</span></div>
+            <h3>${fp.building ? 'Building your TB-(3)03 firmware…' : 'Build your local TB-(3)03 firmware images'}</h3>
+            <p style="margin:0 0 12px;color:var(--muted);line-height:1.55">Roland’s official v1.07 firmware is verified. ${fp.building ? 'Patching and checksum-verifying both Voice only and Voice + Effects images (~2 seconds)…' : 'Click below to patch and checksum-verify both <b>Voice only</b> and <b>Voice + Effects</b> images locally (~2 seconds).'}</p>
+            ${fp.error ? `<div class="fw-prep-err">${fp.error}</div>` : ''}
+            ${fp.building ? '<div class="fw-step-wait"><span class="pulse"></span><span>Patching &amp; verifying SHA-256…</span></div>' : `<div class="actions"><button class="tb03-button tb03-button--primary ${busy ? 'is-busy' : ''}" data-busy-act="build_firmware" ${busy ? 'disabled' : ''} onclick="post('build_firmware')">Build TB-(3)03 firmware</button></div>`}
+          </div>`)
+    : '';
+  const up = $('usbPill');
+  if (up) {
+    up.className = 'usb-conn ' + (S.usb ? 'ok' : dv.length ? 'drv' : '');
+    if ($('usbTitle')) $('usbTitle').textContent = S.usb ? 'TB-03 connected' : dv.length ? 'TB-03 drive mounted' : 'TB-03 not connected';
+    if ($('usbSub')) $('usbSub').textContent = S.usb ? 'USB · Ready' : dv.length ? (dv[0].mode === 'backup' ? 'Backup mode' : 'Update mode') : 'Connect via USB';
+  }
+  const fwPickerHtml = !S.restore && fv.fx_available
+    ? `<div class="seg" role="group" aria-label="Firmware variant"><button type="button" aria-pressed="${!!fv.fx}" ${busy || fv.locked ? 'disabled' : ''} onclick="post('set_fw_variant', { fx: true })">Voice + Effects</button><button type="button" aria-pressed="${!fv.fx}" ${busy || fv.locked ? 'disabled' : ''} onclick="post('set_fw_variant', { fx: false })">Voice only</button></div>`
+    : '';
+  if (!$('log').hidden) $('log').textContent = (S.events || []).join('\n') + (lastResult ? '\n---\n' + lastResult : '');
+  const st = steps(); let cur = st.findIndex(s => !s.done);
+  if (has('already_patched')) cur = -1;
+  const progBar = `<div class="fw-wiz-hd"><h2>${S.restore ? 'Restore Roland firmware 1.07' : 'Upgrade your instrument'}</h2><p>${S.restore ? 'Reinstall Roland’s original 1.07 firmware safely.' : 'Install the upgraded TB-(3)03 engine while preserving your pattern collection.'}</p></div>
+    <div class="fw-prog" aria-label="Upgrade progress">${st.map((s, i) => `<div class="fw-pstep ${s.done ? 'done' : i === cur ? 'cur' : ''}"><div class="fw-pbar"></div><span class="fw-pnum">${String(i + 1).padStart(2, '0')} ${s.lbl || ''}</span></div>`).join('')}</div>`;
+  let out = '';
+  if (cur >= 0) {
+    const s = st[cur], n = String(cur + 1).padStart(2, '0');
+    const imgs = (s.img || []).map(m => img(m[0], m[1])).join('');
+    const btns = (s.btn || []).map((b, k) => {
+      const isMe = busy && busyAction === b[1];
+      const lab = isMe ? (b[1] === 'flash' ? `Writing… (${busySec}s)` : `Working… (${busySec}s)`) : b[0];
+      return `<button class="tb03-button ${k === 0 ? 'tb03-button--primary' : ''} ${busy ? 'is-busy' : ''}" data-busy-act="${b[1]}" ${busy || !canClick(b[1]) ? 'disabled' : ''} onclick="post('${b[1]}')">${lab}</button>`;
+    }).join('');
+    const stepPick = (cur === 3 && !S.restore && fv.fx_available) ? `<div style="margin:12px 0 4px">${fwPickerHtml}</div>` : '';
+    const busyBar = busy && BUSY_TEXT[busyAction]
+      ? `<div class="busy-msg"><span class="pulse"></span><span id="busyTimer">${BUSY_TEXT[busyAction]}… (${busySec}s)</span></div>`
+      : (!btns && S.tone !== 'done' ? `<div class="fw-step-wait"><span class="pulse"></span><span>${S.tone === 'busy' ? h : (s.wait || h)}</span></div>` : '');
+    out = progBar + `<div class="fw-step-card">
+      <div class="fw-step-eyebrow"><span>STEP ${n} OF 0${st.length}</span><span class="cat">${s.cat || s.t}</span></div>
+      <h3>${s.t}</h3>
+      <div class="stage ${imgs ? 'has-img' : ''}">
+        <div><p>${s.x}</p>${stepPick}${btns ? '<div class="actions">' + btns + '</div>' : ''}${busyBar}</div>
+        ${imgs ? '<div class="imgs">' + imgs + '</div>' : ''}
+      </div>
+    </div>`;
+  } else {
+    const doneRows = '<ol class="rows">' + st.map((s, i) => `<li class="row"><span class="n">${String(i + 1).padStart(2, '0')}</span><span class="grow">${s.t}</span><span class="tb03-status tb03-status--success">${IC.ok} Done</span></li>`).join('') + '</ol>';
+    out = `<details class="tb03-panel fw-done-steps"><summary><span>Completed upgrade steps (${st.length}/${st.length})</span><span class="tb03-status tb03-status--success">${IC.ok} All done</span></summary>${doneRows}</details>`;
+  }
+  $('steps').innerHTML = prepHtml || out;
+  $('fwmeta').hidden = !!prepHtml;
+  $('fwmeta').innerHTML = prepHtml ? '' : `
+    <div class="fw-meta-row"><span class="${t.ok ? 'ok' : 'pend'}">${t.ok ? IC.ok : IC.wait} ${has('ejected') ? 'Firmware written' : t.ok ? 'Firmware package verified' : 'Firmware package not ready'}</span><span class="val">${t.ok ? (t.label || '') + ' · ' + (t.sha256 || '') : 'Pending'}</span></div>
+    <div class="fw-meta-row"><span class="${has('unit_backup_done') ? 'ok' : 'pend'}">${has('unit_backup_done') ? IC.ok : IC.wait} ${has('unit_backup_done') ? (S.backup_files ? 'Pattern backup saved (' + S.backup_files + ' files)' : 'Pattern backup skipped (recovery mode)') : 'Pattern backup pending'}</span><span class="val">${has('unit_backup_done') ? (S.backup_files ? 'Verified' : 'Recovery') : 'Step 02'}</span></div>`;
+  const leftAct = S.tone === 'done'
+    ? (t.kind === 'patched'
+        ? `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="tb03-button tb03-button--primary ${busy ? 'is-busy' : ''}" data-busy-act="new_run" ${busy ? 'disabled' : ''} onclick="post('new_run')">${busy && busyAction === 'new_run' ? `Starting… (${busySec}s)` : 'Start a new upgrade'}</button><button class="tb03-button" ${busy ? 'disabled' : ''} onclick="post('restore')">Downgrade to Roland 1.07</button></div>`
+        : `<button class="tb03-button tb03-button--primary ${busy ? 'is-busy' : ''}" data-busy-act="new_run" ${busy ? 'disabled' : ''} onclick="post('new_run')">Upgrade to TB-(3)03</button>`)
+    : (((S.history || []).length && !has('ejected'))
+        ? `<button type="button" class="fw-util-link" ${busy ? 'disabled' : ''} onclick="post('new_run')">${busy && busyAction === 'new_run' ? `Resetting… (${busySec}s)` : 'Cancel installation'}</button>`
+        : '<span></span>');
+  $('fwutil').innerHTML = `${leftAct}<span></span>`;
+  if (TAB === 'firmware' && !$('log').hidden) $('logbar').hidden = false;
+  if (TAB === 'patterns') drawPatterns();
+  document.title = (dv.length ? '[drive] ' : '') + 'TB-(3)03 firmware utility';
+}
+
+let TAB = new URLSearchParams(location.search).get('tab') || localStorage.getItem('tb03-tab') || 'firmware';
+const NN = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'], nname = n => NN[n % 12] + (Math.floor(n / 12) - 1);
+const RUNNING = ['wait_backup', 'wait_write', 'wait_restart', 'verify'];
+
+function roll(st, len = 16) {                                               // the 16 steps on a piano-roll grid with the note names under each step, so nothing can wrap; red = accent, longer bar = tie, line to the next note = slide
+  const ns = st.filter(s => s[0] === 1).map(s => s[1]); if (!ns.length) return '';
+  const lo = Math.min(...ns) - 1, hi = Math.max(...ns) + 1, n = Math.max(hi - lo + 1, 13), top = hi + (n - (hi - lo + 1)), LH = 7, X0 = 26, SW = 15, W = X0 + 16 * SW, G = n * LH, H = G + 19, y = m => (top - m) * LH;
+  let o = `<svg viewBox="0 0 ${W} ${H}" class="roll" aria-hidden="true">`;
+  for (let m = top; m > top - n; m--) {
+    const pc = ((m % 12) + 12) % 12;
+    o += `<rect x="${X0}" y="${y(m)}" width="${16 * SW}" height="${LH}" fill="currentColor" opacity="${[1, 3, 6, 8, 10].includes(pc) ? .1 : .035}"/>`;
+    if (pc === 0) o += `<line x1="${X0}" x2="${W}" y1="${y(m) + LH}" y2="${y(m) + LH}" stroke="currentColor" opacity=".25"/><text x="${X0 - 4}" y="${y(m) + LH - 1}" text-anchor="end" font-size="6.5" fill="currentColor" opacity=".7">${nname(m)}</text>`;
+  }
+  for (let i = 0; i <= 16; i++) o += `<line x1="${X0 + i * SW}" x2="${X0 + i * SW}" y1="0" y2="${G}" stroke="currentColor" opacity="${i % 4 ? .08 : .25}"/>`;
+  st.forEach((s, i) => {
+    const lab = s[0] === 1 ? nname(s[1]) : s[0] === 2 ? '~' : '·';
+    o += `<text x="${X0 + i * SW + SW / 2}" y="${G + 8}" text-anchor="middle" font-size="5.6" font-weight="${s[0] === 1 ? 600 : 400}" fill="${s[0] === 1 && s[2] ? 'var(--danger)' : 'currentColor'}" opacity="${s[0] === 1 ? .9 : .45}">${lab}</text>`;
+    if (i % 4 === 0) o += `<text x="${X0 + i * SW + 2}" y="${G + 17}" font-size="6" fill="currentColor" opacity=".55">${i + 1}</text>`;
+  });
+  o += `<rect class="cur" data-len="${len}" x="${X0}" y="0" width="${SW}" height="${G}" fill="var(--danger)" opacity=".2" visibility="hidden"/>`;
+  const notes = []; let last = null;
+  st.forEach((s, i) => {
+    if (s[0] === 1) { last = { i, m: s[1], acc: s[2], slide: s[3], len: 1 }; notes.push(last); }
+    else if (s[0] === 2 && last && last.i + last.len === i) last.len++; else last = null;
+  });
+  notes.forEach(q => {
+    const nx = notes.find(r => r.i === q.i + q.len), x1 = X0 + (q.i + q.len) * SW - 1, cy = m => y(m) + LH / 2;
+    if (q.slide && nx) o += `<line x1="${x1 - 3}" y1="${cy(q.m)}" x2="${X0 + nx.i * SW + 4}" y2="${cy(nx.m)}" stroke="currentColor" stroke-width="2.4" opacity=".6"/>`;
+    o += `<rect x="${X0 + q.i * SW + 1}" y="${y(q.m) + 1}" width="${q.len * SW - 2}" height="${LH - 2}" rx="2" fill="${q.acc ? 'var(--danger)' : 'currentColor'}"/>`;
+  });
+  return o + '</svg>';
+}
+let PLAYING = null, PREVIEW = null, SELECTED = null, STAGE_OPEN = true, SOUND_DIRTY = false; // preview engine + active pattern state
+const PTF = { src: 'all', grp: 'all', q: '', showEmpty: false };
+const allPatterns = P => P ? [...(P.library || []), ...(P.unit_patterns || [])] : [];
+const previewModule = async () => PREVIEW || (PREVIEW = await import('/static/preview/ui.js'));
+async function ensureAudition() {
+  if (TAB !== 'patterns' || !S.patterns) return;
+  const m = await previewModule(); m.setLibrary(allPatterns(S.patterns));
+  m.mount($('audition')); m.mountHeaderExtras($('ptvol'), $('ptgear'));
+  if (SELECTED && !m.isPlaying(SELECTED) && !SOUND_DIRTY) m.loadPatternSound(SELECTED);
+  updateRowStates();
+}
+function playSelected() {
+  const id = PLAYING || SELECTED || (S.patterns && allPatterns(S.patterns)[0] && allPatterns(S.patterns)[0].id);
+  if (id) previewPlay(id);
+}
+async function toggleFav(id, ev) {
+  if (ev) ev.stopPropagation();
+  if (!id) return;
+  await post('pattern_toggle_fav', { id });
+}
+let SYNC_TB03 = localStorage.getItem('tb03-sync') === '1', SYNC_OK = true, AB_MODE = localStorage.getItem('tb03-ab') || 'both', syncTimer = null, midiInTimer = null;
+function fireMidiSync(payload) {
+  fetch('/api/pattern_midi_sync', { method: 'POST', headers: { 'X-Token': T }, body: JSON.stringify(payload) })
+    .then(async r => {
+      if (r.status === 403) { location.reload(); return; }
+      const j = await r.json().catch(() => ({ ok: false }));
+      const ok = !!j.ok;
+      if (ok !== SYNC_OK) { SYNC_OK = ok; updateRowStates(); }
+    })
+    .catch(() => { if (SYNC_OK) { SYNC_OK = false; updateRowStates(); } });
+}
+function applyABState(restartUnit) {
+  if (PREVIEW) PREVIEW.setMuted(SYNC_TB03 && AB_MODE === 'tb03');
+  if (!SYNC_TB03 || !PREVIEW) return;
+  const snap = PREVIEW.getSoundSnapshot();
+  if (!PLAYING) { fireMidiSync({ action: 'stop' }); return; }
+  if (AB_MODE === 'web') fireMidiSync({ action: 'stop' });
+  else if (restartUnit) { PREVIEW.restart(); fireMidiSync({ action: 'start', tempo: snap.tempo, sound: snap }); }
+}
+function setAB(mode) {
+  const prev = AB_MODE; AB_MODE = mode;
+  localStorage.setItem('tb03-ab', AB_MODE);
+  updateRowStates();
+  applyABState(prev === 'web' && mode !== 'web');
+}
+function ensureMidiInPoll() {
+  if (SYNC_TB03 && !midiInTimer) {
+    midiInTimer = setInterval(async () => {
+      if (!SYNC_TB03 || TAB !== 'patterns' || !PREVIEW) return;
+      try {
+        const r = await fetch('/api/midi_in'); if (!r.ok) return;
+        const j = await r.json();
+        if (j.ccs && Object.keys(j.ccs).length) PREVIEW.applyRemoteCCs(j.ccs);
+      } catch {}
+    }, 80);
+  } else if (!SYNC_TB03 && midiInTimer) {
+    clearInterval(midiInTimer); midiInTimer = null;
+  }
+}
+function toggleSyncTB03() {
+  SYNC_TB03 = !SYNC_TB03;
+  localStorage.setItem('tb03-sync', SYNC_TB03 ? '1' : '0');
+  updateRowStates(); ensureMidiInPoll();
+  if (!SYNC_TB03) { if (PREVIEW) PREVIEW.setMuted(false); fireMidiSync({ action: 'disconnect' }); return; }
+  if (PREVIEW) {
+    const snap = PREVIEW.getSoundSnapshot();
+    PREVIEW.setMuted(AB_MODE === 'tb03');
+    fireMidiSync({ action: (PLAYING && AB_MODE !== 'web') ? 'start' : 'knobs', tempo: snap.tempo, sound: snap });
+  }
+}
+async function sendKnobsToUnit() {
+  const m = await previewModule();
+  await post('pattern_send_midi', { sound: m.getSoundSnapshot() });
+}
+function filteredPatterns(P) {
+  const all = allPatterns(P), q = PTF.q.trim().toLowerCase();
+  return all.filter(l => {
+    if (PTF.src === 'fav' && !l.fav) return false;
+    if (PTF.src !== 'all' && PTF.src !== 'fav' && l.source !== PTF.src) return false;
+    if (l.source === 'unit' && !PTF.showEmpty && !l.notes && PTF.src !== 'fav') return false;
+    if (PTF.grp !== 'all' && l.source === 'unit' && l.group !== PTF.grp) return false;
+    if (PTF.grp !== 'all' && l.source !== 'unit' && PTF.src === 'unit') return false;
+    if (q && !(l.label.toLowerCase().includes(q) || (l.about || '').toLowerCase().includes(q) || (l.slotCode || '').toLowerCase().includes(q))) return false;
+    return true;
+  });
+}
+async function stepPattern(dir) {
+  if (!S.patterns) return;
+  const list = filteredPatterns(S.patterns);
+  if (!list.length) return;
+  const idx = list.findIndex(x => x.id === SELECTED);
+  const next = list[((idx < 0 ? 0 : idx + dir) + list.length) % list.length];
+  if (PLAYING) await previewPlay(next.id); else await selectPattern(next.id);
+}
+function startRename() {
+  if (!SELECTED || !S.patterns || $('ptRenameInp')) return;
+  const cur = allPatterns(S.patterns).find(x => x.id === SELECTED);
+  if (!cur) return;
+  const titleEl = $('ptTitle'), init = cur.origName || (cur.source === 'library' ? cur.label : '');
+  const wrap = document.createElement('span'); wrap.className = 'rename-wrap';
+  wrap.innerHTML = `<input id="ptRenameInp" class="rename-inp" type="text" value="${init.replace(/"/g, '&quot;')}" placeholder="${cur.slotCode || 'Pattern name'}"><button type="button" class="rename-ok" title="Save name (Enter)">✓</button>`;
+  titleEl.replaceWith(wrap);
+  const inp = $('ptRenameInp'), okBtn = wrap.querySelector('.rename-ok');
+  const finish = async commit => {
+    const val = inp.value.trim();
+    const h = document.createElement('h3'); h.id = 'ptTitle'; h.onclick = startRename; h.title = 'Click to rename';
+    wrap.replaceWith(h);
+    if (commit) {
+      const m = await previewModule();
+      await post('pattern_save_meta', { id: SELECTED, label: val, sound: m.getSoundSnapshot() });
+      m.markClean();
+    }
+    drawStage();
+  };
+  okBtn.onclick = () => finish(true);
+  inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); finish(true); } else if (e.key === 'Escape') { e.preventDefault(); finish(false); } };
+  inp.focus(); inp.select();
+}
+async function confirmSwitchIfDirty(nextId) {
+  if (!PREVIEW || !SELECTED || SELECTED === nextId || !PREVIEW.isDirty()) return true;
+  if (!PREVIEW.shouldAskSave()) return true;                                                 // default: discard without asking
+  const cur = allPatterns(S.patterns).find(x => x.id === SELECTED);
+  if (confirm(`Save sound & FX changes to "${cur ? cur.label : SELECTED}" before switching?`)) {
+    await saveCurrentSound(false);
+  }
+  return true;
+}
+async function saveCurrentSound(askName = false) {
+  if (!SELECTED || !S.patterns) return;
+  const m = await previewModule();
+  const cur = allPatterns(S.patterns).find(x => x.id === SELECTED);
+  let label = cur ? (cur.origName || (cur.source === 'library' ? cur.label : '')) : '';
+  if (askName) {
+    const res = prompt('Pattern name (leave blank to keep slot name):', label);
+    if (res === null) return;
+    label = res.trim();
+  }
+  await post('pattern_save_meta', { id: SELECTED, label, sound: m.getSoundSnapshot() });
+  m.markClean();
+  drawStage();
+}
+async function previewPlay(id, ev) {
+  if (ev) ev.stopPropagation();
+  if (id !== SELECTED) await confirmSwitchIfDirty(id);
+  const m = await previewModule(); m.setLibrary(allPatterns(S.patterns)); m.mount($('audition'));
+  if (id !== SELECTED) { SELECTED = id; m.loadPatternSound(id); }
+  await m.play(id);
+  drawStage(); updateRowStates();
+}
+async function selectPattern(id) {
+  if (id !== SELECTED) {
+    await confirmSwitchIfDirty(id);
+    SELECTED = id;
+    const m = await previewModule(); m.setLibrary(allPatterns(S.patterns)); m.mount($('audition'));
+    m.loadPatternSound(id);
+  }
+  drawStage(); updateRowStates();
+}
+function toggleStageRoll() { STAGE_OPEN = !STAGE_OPEN; drawStage(); }
+function updateRowStates() {
+  document.querySelectorAll('.ptrow[data-id]').forEach(r => {
+    const id = r.dataset.id;
+    r.classList.toggle('sel', id === SELECTED);
+    r.classList.toggle('playing', id === PLAYING);
+    const b = r.querySelector('.ptplay'); if (b) b.textContent = id === PLAYING ? '■' : '▶';
+  });
+  const pb = $('ptPlayBtn');
+  if (pb) pb.textContent = PLAYING ? '■ Stop' : '▶ Play';
+  const sb = $('saveSoundBtn');
+  if (sb) {
+    sb.classList.toggle('tb03-button--primary', SOUND_DIRTY);
+    sb.textContent = SOUND_DIRTY ? 'Save*' : 'Save';
+  }
+  const sy = $('syncMidiBtn');
+  if (sy) {
+    sy.setAttribute('aria-pressed', String(SYNC_TB03));
+    sy.classList.toggle('tb03-button--primary', SYNC_TB03 && SYNC_OK);
+    sy.textContent = !SYNC_TB03 ? 'Sync TB-03' : (SYNC_OK ? '● Sync TB-03' : '⚠ Sync TB-03');
+    sy.title = !SYNC_TB03 ? 'Lock TB-03 MIDI Clock + Start/Stop + bidirectional knob mirror' : (SYNC_OK ? 'Synced with TB-03 over USB MIDI' : 'TB-03 MIDI disconnected — will reconnect automatically');
+  }
+  const ab = $('abSeg');
+  if (ab) {
+    ab.hidden = !SYNC_TB03;
+    ab.querySelectorAll('[data-ab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ab === AB_MODE)));
+  }
+  ensureMidiInPoll();
+}
+document.addEventListener('tb03-chain-bar', e => {
+  if (e.detail && e.detail.id && e.detail.id !== SELECTED) { SELECTED = e.detail.id; drawStage(); updateRowStates(); }
+});
+document.addEventListener('tb03-preview', e => {
+  PLAYING = e.detail.playing; updateRowStates();
+  if (SYNC_TB03 && PREVIEW) {
+    PREVIEW.setMuted(AB_MODE === 'tb03');
+    const snap = PREVIEW.getSoundSnapshot();
+    fireMidiSync((PLAYING && AB_MODE !== 'web') ? { action: 'start', tempo: snap.tempo, sound: snap } : { action: 'stop' });
+  }
+});
+document.addEventListener('tb03-dirty', e => {
+  SOUND_DIRTY = !!e.detail.dirty; updateRowStates();
+  if (SYNC_TB03 && PREVIEW) {
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => {
+      const snap = PREVIEW.getSoundSnapshot();
+      fireMidiSync({ action: 'knobs', tempo: snap.tempo, sound: snap });
+    }, 25);
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.code !== 'Space' || TAB !== 'patterns' || e.metaKey || e.ctrlKey || e.altKey) return;
+  const tag = (e.target && e.target.tagName) || '';
+  if (['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(tag)) return;
+  const id = PLAYING || SELECTED || (S.patterns && allPatterns(S.patterns)[0] && allPatterns(S.patterns)[0].id);
+  if (!id) return;
+  e.preventDefault();
+  previewPlay(id);
+});
+const slotCount = (P, g, s, p) => P.slots ? P.slots[g - 1][s - 1][p - 1] : null;
+const labelOf = (P, id) => (allPatterns(P).find(l => l.id === id) || { label: id }).label;
+const slotText = (P, x) => `Group ${P.groups[x.g - 1]}, section ${P.sections[x.s - 1]}, pattern ${x.p}`;
+const usedByOthers = (P, i) => new Set(P.queue.filter((_, j) => j !== i).map(q => `${q.g}-${q.s}-${q.p}`));
+
+function spark(steps, len) {                                                                 // compact 16-step mini visual: pitch contour, red=accent, bar=tie, line=slide
+  const st = steps.slice(0, len), ms = st.filter(s => s[0] === 1).map(s => s[1]);
+  const lo = ms.length ? Math.min(...ms) : 36, hi = ms.length ? Math.max(...ms) : 60, span = Math.max(hi - lo, 12);
+  const W = 160, H = 28, SW = W / 16, y = m => 3 + (1 - (m - lo) / span) * (H - 8);
+  let o = `<svg class="ptspark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">`;
+  for (let i = 0; i < 16; i += 4) if (i) o += `<line x1="${i * SW}" x2="${i * SW}" y1="0" y2="${H}" stroke="currentColor" opacity=".12"/>`;
+  if (len < 16) o += `<rect x="${len * SW}" y="0" width="${(16 - len) * SW}" height="${H}" fill="currentColor" opacity=".06"/>`;
+  o += `<rect class="cur" data-len="${len}" data-x0="0" data-sw="${SW}" x="0" y="0" width="${SW}" height="${H}" fill="var(--danger)" opacity=".24" visibility="hidden"/>`;
+  const notes = []; let last = null;
+  st.forEach((s, i) => {
+    if (s[0] === 1) { last = { i, m: s[1], acc: s[2], slide: s[3], len: 1 }; notes.push(last); }
+    else if (s[0] === 2 && last && last.i + last.len === i) last.len++;
+    else { last = null; o += `<circle cx="${i * SW + SW / 2}" cy="${H - 3}" r="1" fill="currentColor" opacity=".2"/>`; }
+  });
+  notes.forEach(q => {
+    const nx = notes.find(r => r.i === q.i + q.len);
+    if (q.slide && nx) o += `<line x1="${(q.i + q.len) * SW - 1}" y1="${y(q.m) + 2}" x2="${nx.i * SW + 1}" y2="${y(nx.m) + 2}" stroke="currentColor" stroke-width="1.4" opacity=".6"/>`;
+    o += `<rect x="${q.i * SW + 0.8}" y="${y(q.m)}" width="${Math.max(q.len * SW - 1.6, 2)}" height="4" rx="1.2" fill="${q.acc ? 'var(--danger)' : 'currentColor'}"/>`;
+  });
+  return o + '</svg>';
+}
+
+const VLEGEND = `<div class="vlegend">
+  <span><svg width="16" height="8" viewBox="0 0 16 8"><rect x="1" y="1" width="14" height="6" rx="2" fill="var(--danger)"/></svg>Accent</span>
+  <span><svg width="18" height="10" viewBox="0 0 18 10"><rect x="0" y="6" width="5" height="3" rx="1" fill="currentColor"/><line x1="5" y1="7.5" x2="13" y2="2.5" stroke="currentColor" stroke-width="1.6" opacity=".75"/><rect x="13" y="1" width="5" height="3" rx="1" fill="currentColor"/></svg>Slide</span>
+  <span><svg width="24" height="8" viewBox="0 0 24 8"><rect x="1" y="1" width="22" height="6" rx="2" fill="currentColor"/></svg>Tie</span>
+</div>`;
+
+const TRP_KEYS = [[12,'C+'],[11,'B'],[10,'A#',1],[9,'A'],[8,'G#',1],[7,'G'],[6,'F#',1],[5,'F'],[4,'E'],[3,'D#',1],[2,'D'],[1,'C#',1],[0,'C']];
+let TRP_KEY = 0, TRP_OCT = 0, TRANSPOSE = 0;
+function applyTranspose() {
+  TRANSPOSE = TRP_KEY + TRP_OCT;
+  if (PREVIEW) PREVIEW.setTranspose(TRANSPOSE);
+  const hd = $('trpHd');
+  if (hd) { hd.textContent = TRANSPOSE ? (TRANSPOSE > 0 ? '+' + TRANSPOSE : String(TRANSPOSE)) : 'TRP'; hd.classList.toggle('on', TRANSPOSE !== 0); }
+  document.querySelectorAll('.trp-k').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.st) === TRP_KEY)));
+  const dn = $('trpDn'), up = $('trpUp');
+  if (dn) dn.setAttribute('aria-pressed', String(TRP_OCT === -12));
+  if (up) up.setAttribute('aria-pressed', String(TRP_OCT === 12));
+  if (SYNC_TB03 && PREVIEW) {
+    const snap = PREVIEW.getSoundSnapshot();
+    fireMidiSync({ action: 'knobs', tempo: snap.tempo, sound: snap });
+  }
+}
+function setTransposeKey(st) { TRP_KEY = Number(st) || 0; applyTranspose(); }
+function toggleTransposeOct(oct) { TRP_OCT = (TRP_OCT === oct) ? 0 : oct; applyTranspose(); }
+function resetTranspose() { TRP_KEY = 0; TRP_OCT = 0; applyTranspose(); }
+const trpStrip = () => `<div class="trpbar" role="group" aria-label="Transpose pattern">
+  <button type="button" id="trpHd" class="trp-hd ${TRANSPOSE ? 'on' : ''}" onclick="resetTranspose()" title="Transpose semitones (click to reset to 0)">${TRANSPOSE ? (TRANSPOSE > 0 ? '+' + TRANSPOSE : TRANSPOSE) : 'TRP'}</button>
+  <div class="trp-oct"><button type="button" id="trpDn" aria-pressed="${TRP_OCT === -12}" onclick="toggleTransposeOct(-12)" title="Octave down (-12 st, like holding DOWN on TB-303)">DN</button><button type="button" id="trpUp" aria-pressed="${TRP_OCT === 12}" onclick="toggleTransposeOct(12)" title="Octave up (+12 st, like holding UP on TB-303)">UP</button></div>
+  <div class="trp-keys">${TRP_KEYS.map(([st, lab, blk]) => `<button type="button" class="trp-k ${blk ? 'blk' : ''}" data-st="${st}" aria-pressed="${st === TRP_KEY}" onclick="setTransposeKey(${st})" title="Transpose ${lab} (${st + TRP_OCT >= 0 ? '+' : ''}${st + TRP_OCT} st)">${lab}</button>`).join('')}</div>
+</div>`;
+
+function drawStage() {
+  const P = S.patterns, box = $('ptstage'), cp = $('ptcockpit'), gr = $('pttoptools');
+  if (gr) gr.hidden = TAB !== 'patterns';
+  if (!P || !box || !cp) return;
+  const idle = !(RUNNING.includes(P.phase) || P.phase === 'done' || P.phase === 'failed');
+  cp.hidden = !idle;
+  if (!idle) { box.innerHTML = ''; return; }
+  const all = allPatterns(P);
+  const cur = all.find(x => x.id === (SELECTED || PLAYING)) || all[0];
+  if (!cur) { box.innerHTML = ''; return; }
+  SELECTED = cur.id;
+  const inQ = P.queue.filter(x => x.id === cur.id).length;
+  const onU = cur.on_unit && cur.on_unit.length ? cur.on_unit : null;
+  const displayTitle = cur.source === 'unit' ? (cur.origName || cur.slotCode) : cur.label;
+  if ($('ptTitle')) $('ptTitle').textContent = displayTitle;
+  const sp = $('ptSlotPill');
+  if (sp) {
+    if (cur.source === 'unit') sp.innerHTML = `<span class="slotpill">${cur.slotCode}</span>`;
+    else if (onU) sp.innerHTML = `<span class="slotpill ok" title="On TB-03 at ${onU.join(', ')}">✓ ${onU[0]}</span>`;
+    else sp.innerHTML = `<span class="slotpill">Lib</span>`;
+  }
+  const fb = $('ptFavBtn'); if (fb) { fb.textContent = cur.fav ? '♥' : '♡'; fb.classList.toggle('on', !!cur.fav); }
+  $('ptStageUpload').innerHTML = cur.source !== 'unit' && !onU
+    ? `<button class="tb03-button" ${busy || inQ ? 'disabled' : ''} onclick="post('pattern_add', { id: '${cur.id}' })">${inQ ? 'Queued' : '+ Upload'}</button>`
+    : '';
+  box.dataset.id = cur.id;
+  box.innerHTML = `${trpStrip()}<div class="stage-roll-main">${roll(cur.steps, cur.end_step + 1)}${VLEGEND}</div>`;
+}
+
+function ptRow(l, P) {
+  const n = P.queue.filter(x => x.id === l.id).length, empty = l.source === 'unit' && !l.notes;
+  const onU = l.on_unit && l.on_unit.length ? l.on_unit : null;
+  const cls = ['ptrow', l.id === SELECTED ? 'sel' : '', l.id === PLAYING ? 'playing' : '', empty ? 'empty' : ''].filter(Boolean).join(' ');
+  const meta = l.source === 'unit'
+    ? [l.soundTag || `${l.end_step + 1}st${l.triplet ? ' 3T' : ''}`, `${l.notes}n`].filter(Boolean).join(' · ')
+    : (l.soundTag || `${l.end_step + 1} steps`);
+  const badge = l.source === 'unit'
+    ? `<span class="slotpill">${l.slotCode}</span>`
+    : (onU ? `<span class="slotpill ok" title="Already on TB-03 at ${onU.join(', ')}">✓ ${onU[0]}</span>`
+           : `<button type="button" class="ptadd" ${busy || n ? 'disabled' : ''} onclick="event.stopPropagation(); post('pattern_add', { id: '${l.id}' })">${n ? '✓ Queued' : '+ Upload'}</button>`);
+  return `<div class="${cls}" data-id="${l.id}" onclick="selectPattern('${l.id}')">
+    <div class="pt-top">
+      <button type="button" class="ptplay" aria-label="Play ${l.label}" onclick="previewPlay('${l.id}', event)">${PLAYING === l.id ? '■' : '▶'}</button>
+      <div class="ptname">${l.label}</div>
+      <button type="button" class="favbtn ${l.fav ? 'on' : ''}" aria-label="Favorite ${l.label}" onclick="toggleFav('${l.id}', event)">${l.fav ? '♥' : '♡'}</button>
+    </div>
+    ${spark(l.steps, l.end_step + 1)}
+    <div class="pt-bot"><span>${meta}</span>${badge}</div>
+  </div>`;
+}
+
+let PT_VIEW = localStorage.getItem('tb03-ptview') || 'cards';
+function setPtView(v) { PT_VIEW = v; localStorage.setItem('tb03-ptview', v); drawPatternList(); }
+function setPtFilter(k, v) { PTF[k] = v; drawPatternList(); }
+function drawPatternList() {
+  const P = S.patterns, grid = $('ptgrid'); if (!P || !grid) return;
+  const all = allPatterns(P), list = filteredPatterns(P);
+  if (PT_VIEW === 'mem' && (P.unit || []).length) {
+    const grp = PTF.grp === 'all' ? 'I' : PTF.grp;
+    const gIdx = P.groups.indexOf(grp) + 1;
+    const byKey = Object.fromEntries((P.unit || []).map(u => [`${u.g}-${u.s}-${u.p}`, u]));
+    let html = `<div class="memwrap"><div style="display:flex;justify-content:space-between;align-items:center"><div class="seg" role="group" aria-label="Memory group">${P.groups.map(g => `<button type="button" aria-pressed="${g === grp}" onclick="setPtFilter('grp','${g}')">Group ${g}</button>`).join('')}</div><span style="font:500 12px var(--font-mono);color:var(--muted)">TB-03 Hardware Memory (96 slots)</span></div>`;
+    for (let s = 1; s <= 3; s++) {
+      html += `<div class="mem-row"><span class="mem-sec">${P.sections[s - 1]}</span>`;
+      for (let p = 1; p <= 8; p++) {
+        const u = byKey[`${gIdx}-${s}-${p}`];
+        const empty = !u || !u.notes;
+        const cls = ['memcell', u && u.id === SELECTED ? 'sel' : '', u && u.id === PLAYING ? 'playing' : '', empty ? 'empty' : ''].filter(Boolean).join(' ');
+        html += `<button type="button" class="${cls}" data-id="${u ? u.id : ''}" title="${u ? u.label : ''}" onclick="${u ? `previewPlay('${u.id}', event)` : ''}"><span class="memcell-n">${p}</span>${u && u.notes ? spark(u.steps, u.end_step + 1) : '<span style="opacity:.4">—</span>'}</button>`;
+      }
+      html += '</div>';
+    }
+    html += '</div>';
+    grid.innerHTML = html;
+  } else {
+    grid.innerHTML = list.length ? list.map(l => ptRow(l, P)).join('') : '<div class="ptempty-msg">No patterns match this filter.</div>';
+  }
+  const nFav = all.filter(x => x.fav).length;
+  const fb = document.querySelector('[data-psrc="fav"]'); if (fb) fb.textContent = `♥ (${nFav})`;
+  document.querySelectorAll('[data-psrc]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.psrc === PTF.src)));
+  document.querySelectorAll('[data-pgrp]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pgrp === PTF.grp)));
+  document.querySelectorAll('[data-pview]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pview === PT_VIEW)));
+}
+
+function goSlot(i, g, s, p) { post('pattern_move', { index: i, g, s, p }); }
+function pickSection(i, g, s) {                                   // keeps the pattern number when it is free in the new section, else takes the first empty one there
+  const P = S.patterns, used = usedByOthers(P, i), ok = q => !used.has(`${g}-${s}-${q}`), all = [1, 2, 3, 4, 5, 6, 7, 8];
+  let p = P.queue[i].p; if (!ok(p) || slotCount(P, g, s, p)) p = all.find(q => ok(q) && slotCount(P, g, s, q) === 0) || all.find(ok) || p;
+  goSlot(i, g, s, p);
+}
+
+function prepRow(P, x, i) {
+  const used = usedByOthers(P, i), dis = busy ? 'disabled' : '', btn = (label, on, click, extra = '') => `<button type="button" aria-pressed="${on}" ${extra} onclick="${click}">${label}</button>`;
+  const grp = P.groups.map((g, k) => btn(g, x.g === k + 1, `pickSection(${i}, ${k + 1}, ${x.s})`, dis)).join(''), sec = P.sections.map((s, k) => btn(s, x.s === k + 1, `pickSection(${i}, ${x.g}, ${k + 1})`, dis)).join('');
+  const pats = [1, 2, 3, 4, 5, 6, 7, 8].map(p => {
+    const n = slotCount(P, x.g, x.s, p), u = used.has(`${x.g}-${x.s}-${p}`), why = u ? 'Used by another pattern on the upload list' : n === 0 ? 'Empty' : n === null ? 'Not known yet' : `Holds a pattern with ${n} notes`;
+    return btn(p, x.p === p, `goSlot(${i}, ${x.g}, ${x.s}, ${p})`, `${dis || u ? 'disabled' : ''} class="${n ? 'occ' : ''}${u ? ' taken' : ''}" title="${why}"`);
+  }).join('');
+  const state = x.notes ? `<span class="chip warn">${IC.warn} Replaces a pattern with ${x.notes} notes</span>` : x.notes === 0 ? `<span class="chip ok">${IC.ok} Empty slot</span>` : '<span class="chip">The slot is checked when the unit is in backup mode</span>';
+  return `<div class="prep"><div class="prep-head"><span class="num">${i + 1}</span><b>${labelOf(P, x.id)}</b><span class="where">Group ${P.groups[x.g - 1]}, section ${P.sections[x.s - 1]}, pattern ${x.p}</span><button type="button" class="linkbtn" ${dis} onclick="post('pattern_remove', { index: ${i} })">Remove</button></div>
+    <div class="prep-body"><div class="ctl"><span class="lab">Group</span><div class="seg">${grp}</div></div><div class="ctl"><span class="lab">Section</span><div class="seg">${sec}</div></div><div class="ctl"><span class="lab">Pattern</span><div class="seg">${pats}</div></div></div>
+    <div class="prep-state">${state}</div></div>`;
+}
+
+function runPanel(P) {
+  const ph = P.phase, q = P.queue, c = q[P.i], press = ['press <b>ACCENT</b> (A)', 'press <b>SLIDE</b> (B)', 'press <b>ACCENT</b> and <b>SLIDE</b> together'];
+  const st = [
+    { t: 'Enter backup mode', x: 'Switch the unit off, then on again while holding <b>RUN/STOP</b>. The page then saves a copy of the patterns on the unit and writes the new ones by itself.', img: [['instruction-enter-backup.svg', 'Hold RUN/STOP while switching the unit on']], wait: 'Waiting for the unit in backup mode', btn: [['Cancel', 'pattern_reset']] },
+    { t: 'Save a copy and write the patterns' },
+    { t: 'Store the patterns', x: 'Press <b>WRITE/NEXT</b> once. The LEDs flash, then the display shows <b>d0ne</b>.<br><br>Confirm that the display shows d0ne.', img: [['write-next-pressed.svg', 'Press WRITE/NEXT once'], ['display-done.svg', 'The display shows d0ne']], btn: [['Confirm', 'pattern_confirm']] },
+    { t: 'Switch on normally', x: 'Switch the unit off, then on again without holding any button.', img: [['instruction-normal.svg', 'Switch the unit on normally']], wait: 'Waiting for the unit to come back' },
+    { t: 'Check by playing', x: c ? `Select <b>${slotText(P, c)}</b>: ${press[c.s - 1]}, then pattern button <b>${c.p}</b>. Press play. ${P.nolisten ? 'This computer cannot listen to the unit, so check by ear that it plays the pattern.' : 'The page listens for the notes.'}` : '', img: c ? [[`pattern-section-${'abc'[c.s - 1]}.svg`, `Section ${P.sections[c.s - 1]}: ${press[c.s - 1].replace(/<\/?b>/g, '')}`]] : [], wait: P.nolisten ? 'Waiting for you' : 'Listening for the notes', btn: [[P.nolisten ? 'I heard it' : 'Skip the check', 'pattern_skip']] }];
+  const cur = { wait_backup: 0, wait_write: 2, wait_restart: 3, verify: 4, done: 5, failed: -1 }[ph];
+  if (ph === 'failed') return '<div class="tb03-panel active"><h2>The upload stopped</h2><p>' + P.headline + '</p><div class="actions"><button class="tb03-button tb03-button--primary" ' + (busy ? 'disabled' : '') + ' onclick="post(\'pattern_send\')">Try again</button><button class="tb03-button" onclick="post(\'pattern_reset\')">Start over</button></div></div>';
+  let out = '<ol class="rows">';
+  st.forEach((s, i) => {
+    const n = String(i + 1).padStart(2, '0');
+    if (i === cur) {
+      const imgs = (s.img || []).map(m => img(m[0], m[1])).join(''), btns = (s.btn || []).map((b, k) => `<button class="tb03-button ${k === 0 ? 'tb03-button--primary' : ''}" ${busy ? 'disabled' : ''} onclick="post('${b[1]}')">${b[0]}</button>`).join('');
+      out += '</ol>' + `<div class="tb03-panel active"><h2>${n} / ${s.t}</h2><div class="stage ${imgs ? 'has-img' : ''}"><div><p>${s.x}</p>${s.wait ? `<p class="waiting"><span class="pulse"></span>${s.wait}</p>` : ''}${btns ? '<div class="actions">' + btns + '</div>' : ''}</div>${imgs ? '<div class="imgs">' + imgs + '</div>' : ''}</div></div><ol class="rows">`;
+    } else out += `<li class="row ${i < cur ? '' : 'pending'}"><span class="n">${n}</span><span class="grow">${s.t}</span>${i < cur ? '<span class="tb03-status tb03-status--success">' + IC.ok + ' Done</span>' : ''}</li>`;
+  });
+  out += '</ol>';
+  if (ph === 'done') out += '<div class="actions"><button class="tb03-button" onclick="post(\'pattern_reset\')">Upload more patterns</button></div>';
+  return out;
+}
+
+function drawPatterns() {
+  const P = S.patterns; if (!P) { $('ptstage').innerHTML = $('ptlib').innerHTML = $('ptup').innerHTML = ''; return; }
+  const idle = !(RUNNING.includes(P.phase) || P.phase === 'done' || P.phase === 'failed'); let up = '';
+  $('audition').hidden = !idle; if (!idle && PREVIEW) PREVIEW.stop();
+  drawStage();
+  if (!idle) { $('ptlib').innerHTML = ''; up = runPanel(P); }
+  else {
+    const nLib = (P.library || []).length, uAll = P.unit_patterns || [], nUnit = uAll.filter(x => x.notes > 0).length, nFav = allPatterns(P).filter(x => x.fav).length;
+    if (!$('ptgrid')) {
+      $('ptlib').innerHTML = `<div class="ptbar">
+        <div class="seg" role="group" aria-label="Pattern source">
+          <button type="button" data-psrc="all" aria-pressed="true" onclick="setPtFilter('src','all')">All (${nLib + nUnit})</button>
+          <button type="button" data-psrc="fav" aria-pressed="false" onclick="setPtFilter('src','fav')">♥ (${nFav})</button>
+          <button type="button" data-psrc="library" aria-pressed="false" onclick="setPtFilter('src','library')">Library (${nLib})</button>
+          ${uAll.length ? `<button type="button" data-psrc="unit" aria-pressed="false" onclick="setPtFilter('src','unit')">On TB-03 (${nUnit})</button>` : ''}
+        </div>
+        ${uAll.length ? `<div class="seg" role="group" aria-label="TB-03 group">
+          <button type="button" data-pgrp="all" aria-pressed="true" onclick="setPtFilter('grp','all')">All</button>
+          ${P.groups.map(g => `<button type="button" data-pgrp="${g}" aria-pressed="false" onclick="setPtFilter('grp','${g}')">${g}</button>`).join('')}
+        </div>` : ''}
+        <input type="search" id="ptsearch" placeholder="Filter patterns..." value="${PTF.q}" oninput="setPtFilter('q', this.value)">
+        ${uAll.length ? `<div class="seg" role="group" aria-label="View mode"><button type="button" data-pview="cards" aria-pressed="${PT_VIEW === 'cards'}" onclick="setPtView('cards')" title="Pattern cards">Cards</button><button type="button" data-pview="mem" aria-pressed="${PT_VIEW === 'mem'}" onclick="setPtView('mem')" title="TB-03 3x8 hardware memory grid">⊞ Memory</button></div>` : ''}
+        ${uAll.length ? `<label class="chk"><input type="checkbox" ${PTF.showEmpty ? 'checked' : ''} onchange="setPtFilter('showEmpty', this.checked)">Show empty (${uAll.length - nUnit})</label>` : ''}
+      </div><div class="ptgrid" id="ptgrid"></div>`;
+    }
+    drawPatternList();
+    if (P.queue.length) {
+      const qGroups = [...new Set(P.queue.map(q => q.g))];
+      const trOpts = qGroups.length === 1 && P.queue.length >= 2 ? ({ 1: [1, 2], 2: [3, 4], 3: [5, 6], 4: [7] }[qGroups[0]] || []) : [];
+      const trHtml = trOpts.length ? `<label class="chk" style="margin-bottom:8px;display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="ptTrackOn" checked>Chain as TB-03 Track <select id="ptTrackNum" style="padding:3px 6px;border-radius:var(--radius);border:1px solid var(--control-border);background:var(--surface);color:var(--text)">${trOpts.map(t => `<option value="${t}">Track ${t} (Group ${P.groups[qGroups[0] - 1]})</option>`).join('')}</select></label>` : '';
+      up = `<div class="tb03-panel prepared"><h2>Upload queued patterns</h2><div class="preplist">${P.queue.map((x, i) => prepRow(P, x, i)).join('')}</div>
+      <div class="startbar"><div>${trHtml}<div><button class="tb03-button tb03-button--primary" ${busy || !ACK() ? 'disabled' : ''} ${ACK() ? '' : 'title="Read the notice at the top first"'} onclick="startPatternUpload()">Start the upload</button></div></div>
+      <div class="startinfo"><p>Press when you are ready. Nothing is written until the unit is in backup mode, and the page saves a copy of every pattern on the unit first.</p>
+      <ol class="flow"><li>Switch the unit on in backup mode</li><li>The page writes the patterns</li><li>Press WRITE/NEXT and wait for d0ne</li><li>Restart the unit and play</li></ol></div></div></div>`;
+    }
+  }
+  $('ptup').innerHTML = up; ensureAudition();
+}
+function startPatternUpload() {
+  const on = $('ptTrackOn'), sel = $('ptTrackNum');
+  const track = (on && on.checked && sel) ? Number(sel.value) : null;
+  post('pattern_send', track ? { track } : {});
+}
+document.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { TAB = b.dataset.tab; SHOW_NERD = false; localStorage.setItem('tb03-tab', TAB); if ($('pttoptools')) $('pttoptools').hidden = TAB !== 'patterns'; draw(); }; });
+
+const ACK = () => localStorage.getItem('tb03-ack') === '1';       // the notice at the top has to be acknowledged once before anything is written
+function ack() { localStorage.setItem('tb03-ack', '1'); draw(); }
+function gotoAbout() { TAB = 'about'; localStorage.setItem('tb03-tab', TAB); draw(); $('smallprint').scrollIntoView(); }
+
+function canClick(name) {                                         // the page only offers a button when its step is the one being waited for
+  if (name === 'flash') return ACK() && has('staged') && !has('ejected') && S.tone !== 'busy';
+  if (name === 'completed') return has('ejected') && !has('completed');
+  return true;
+}
+
+$('logtoggle').onclick = () => { const l = $('log'); l.hidden = !l.hidden; $('logtoggle').textContent = l.hidden ? 'Show log' : 'Hide log'; draw(); };
+document.querySelectorAll('.seg button[data-t]').forEach(b => {
+  b.onclick = () => { localStorage.setItem('tb03-theme', b.dataset.t); document.documentElement.dataset.theme = b.dataset.t === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : b.dataset.t; mark(); };
+});
+function mark() { const p = localStorage.getItem('tb03-theme') || 'system'; document.querySelectorAll('.seg button[data-t]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === p))); }
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if ((localStorage.getItem('tb03-theme') || 'system') === 'system') document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; });
+mark();
+
+const H0 = ['inventory_ok', 'local_backup_done', 'prechecked', 'unit_backup_done', 'update_mode_seen', 'staged', 'ejected', 'completed', 'restarted'];
+const PREVIEWS = {                                                  // ?preview=<name>: a fixed state without a unit, for checking the layout
+  usb: { history: [], headline: 'Connect the TB-03 by USB and switch it on.', tone: 'action' },
+  backup: { history: H0.slice(0, 3), headline: 'Switch the unit off, then on again while holding RUN/STOP.', tone: 'action', volumes: [] },
+  write: { history: H0.slice(0, 6), headline: 'Ready to write TB-(3)03 firmware.', tone: 'action' },
+  flash: { history: H0.slice(0, 7), headline: 'Press WRITE/NEXT on the unit once. The display shows S2, counts up to 100 and shows OK. Do not touch the power.', tone: 'danger' },
+  done: { history: H0.concat(['verified']), headline: 'Congratulations! Your TB-03 has now been upgraded to TB-(3)03.', tone: 'done' } };
+const PV = new URLSearchParams(location.search).get('preview');
+async function poll(force) {
+  if (PV && PREVIEWS[PV]) { S = Object.assign({ usb: { product: 'Boutique' }, volumes: [], target: { label: 'TB-(3)03 firmware', kind: 'patched', sha256: '059b757712554f27', ok: true }, events: ['preview'], backup_files: 103 }, PREVIEWS[PV]); draw(); return; }
+  let r, j;
+  try { r = await fetch('/api/status'); j = await r.json(); } catch (e) { $('headline').textContent = 'The server is not reachable. Reload the page when it is running again.'; return; }
+  if (!r.ok) { $('headline').textContent = 'The server had an error: ' + j.error; return; }
+  const k = JSON.stringify(j);
+  if (force || k !== lastKey) { lastKey = k; S = j; try { draw(); } catch (e) { $('headline').textContent = 'The page could not be drawn: ' + e.message; console.error(e); } }
+}
+poll(); setInterval(() => { if (!busy) poll(); }, 2000);
+</script>
+</body>
+</html>

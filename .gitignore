@@ -1,0 +1,29 @@
+.DS_Store
+__pycache__/
+*.pyc
+.pytest_cache/
+.vscode/
+private/
+
+# Roland firmware binaries, local patched images, backups & personal patterns (never commit)
+originals/
+flash_state/
+*.BIN
+*.bin
+*.zip
+*.part
+*.dylib
+tools/tb03_patterns_local.json
+
+# Large or regenerable DSP build outputs
+dspvoice/truth/
+dspvoice/gen/*
+!dspvoice/gen/tb303dsp_cmaps.h
+dspvoice/ctl_dc
+dspvoice/fid_acc
+dspvoice/filter_id
+dspvoice/pair_id
+dspvoice/tb303dsp
+dspvoice/tf_id
+dspvoice/threeb3_probe
+dspvoice/vco_dump
